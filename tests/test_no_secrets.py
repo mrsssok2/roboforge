@@ -3,15 +3,17 @@
 import re
 import subprocess
 
+# NAME = literal value where NAME contains password/secret/token/api_key. No \b around the keyword: "_" is a word char,
+# so \bpassword\b would miss POSTGRES_PASSWORD. Env references (${X}, ${{ ... }}, os.environ, process.env) are allowed.
+SECRET_ASSIGNMENT = re.compile(
+    r"""(?i)\w*(password|passwd|secret|api_key|token)\w*\s*[:=]\s*["']?(?!\$\{|os\.environ|process\.env)[^\s"'#]{6,}"""
+)
 PATTERNS = [
     re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
     re.compile(r"\bghp_[A-Za-z0-9]{20,}"),
     re.compile(r"\bsk-[A-Za-z0-9]{20,}"),
     re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
-    # key = literal value (not empty, not an env reference like ${X} / os.environ / process.env)
-    re.compile(
-        r"""(?i)\b(password|passwd|secret|api_key|token)\b\s*[:=]\s*["']?(?!\$\{|os\.environ|process\.env)[^\s"'#]{6,}"""
-    ),
+    SECRET_ASSIGNMENT,
 ]
 SKIP_SUFFIXES = {".png", ".jpg", ".gif", ".ico", ".woff", ".woff2", ".lock"}
 SKIP_FILES = {"tests/test_no_secrets.py", "frontend/package-lock.json"}
@@ -33,3 +35,11 @@ def test_no_secret_like_strings_in_tracked_files(repo):
             if any(p.search(line) for p in PATTERNS):
                 hits.append(f"{rel}:{n}: {line.strip()[:80]}")
     assert not hits, "secret-like strings:\n" + "\n".join(hits)
+
+
+def test_pattern_catches_prefixed_names_and_allows_env_refs():
+    assert SECRET_ASSIGNMENT.search("POSTGRES_PASSWORD=hunter2hunter2")
+    assert SECRET_ASSIGNMENT.search("  db_password: 'abcdefgh'")
+    assert not SECRET_ASSIGNMENT.search("POSTGRES_PASSWORD=")
+    assert not SECRET_ASSIGNMENT.search("POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}")
+    assert not SECRET_ASSIGNMENT.search("POSTGRES_PASSWORD: ${{ github.run_id }}")

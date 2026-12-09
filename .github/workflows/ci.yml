@@ -1,0 +1,72 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: roboforge
+          POSTGRES_DB: roboforge
+          POSTGRES_HOST_AUTH_METHOD: trust   # throwaway CI database, no password in the repo
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U roboforge" --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql+psycopg://roboforge@localhost:5432/roboforge
+      TEST_DATABASE_URL: postgresql+psycopg://roboforge@localhost:5432/roboforge
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: install
+        run: |
+          pip install -r backend/requirements-dev.lock
+          pip install --no-deps -e backend
+      - name: lint
+        run: |
+          ruff check backend tests --config backend/pyproject.toml
+          ruff format --check backend tests --config backend/pyproject.toml
+      - name: migrate
+        working-directory: backend
+        run: alembic upgrade head
+      - name: test   # sibling-project tests skip here (the robot projects are not on the CI runner)
+        run: pytest -rs
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: validate compose file
+        env:
+          POSTGRES_PASSWORD: ${{ github.run_id }}   # only to render the config; nothing is started
+        run: docker compose config -q

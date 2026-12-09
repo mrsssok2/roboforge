@@ -65,5 +65,17 @@ Design, data model and stages: `docs/design.md`. Stage status: the "Stages" tabl
 - Small steps: show the plan for each stage and wait for approval before building it.
 - The user is a final-year AI & DS student: when a new concept comes up, explain it in 1-3 sentences with an example.
 
-## 8. Commands (filled in at S0)
-- backend tests: `cd backend && pytest`; frontend tests: `cd frontend && npm test`; stack: `docker compose up`.
+## 8. Commands (no Python packaging / Node on the WSL host: tooling runs in containers, same versions as CI)
+- stack: `docker compose up -d` (needs `.env`, see `.env.example`); UI http://127.0.0.1:3000, API
+  http://127.0.0.1:8000/api/health, OpenAPI http://127.0.0.1:8000/api/docs; stop: `docker compose down` (keeps the
+  DB volume; never add `-v` without asking).
+- backend lint + tests: `docker build -q --target test -t roboforge-backend-test -f backend/Dockerfile .` then
+  `docker run --rm -u $(id -u):$(id -g) -v $PWD:/repo -v $HOME/projects:/projects:ro -e ROBOFORGE_PROJECTS_DIR=/projects
+  -e ROBOFORGE_CONFIG_DIR=/repo/config roboforge-backend-test sh -c 'git config --global --add safe.directory "*";
+  ruff check backend tests --config backend/pyproject.toml && python -m pytest'` (the projects mount is `:ro`).
+- DB test against the running stack: same image with `--network roboforge_default --env-file .env` and
+  `TEST_DATABASE_URL=postgresql+psycopg://$POSTGRES_USER:$POSTGRES_PASSWORD@db:5432/$POSTGRES_DB`.
+- frontend: `docker run --rm -u $(id -u):$(id -g) -e HOME=/tmp -v $PWD/frontend:/w -w /w node:22-bookworm-slim sh -c
+  'npm ci && npm run lint && npm run typecheck && npm test && npm run build'`.
+- Next.js 16.5 differs from older versions: read `frontend/node_modules/next/dist/docs/` before using a Next API.
+- per-run flags: `ROBOFORGE_FLAGS=importer,dashboard docker compose up -d` (never edit `config/flags.yaml` for a run).
