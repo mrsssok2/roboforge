@@ -1,0 +1,44 @@
+# Importer configuration (design sections 3.1-3.3). Data only until S1. Read COMMITTED content of the default branch
+# only (decision D2), via GitReader (allowlisted git subcommands, GIT_OPTIONAL_LOCKS=0); repos mounted :ro in Docker.
+projects:
+  gurdy2:    {path: ~/projects/gurdy2,    branch: main}
+  gurdy3:    {path: ~/projects/gurdy3,    branch: main}
+  gurdy4:    {path: ~/projects/gurdy4,    branch: master}
+  humanoid:  {path: ~/projects/humanoid,  branch: master}
+  humanoid2: {path: ~/projects/humanoid2, branch: master}
+
+# Glob patterns (relative to the repo root) that may be read.
+allow:
+  - docs/incidents/incidents.jsonl
+  - docs/incidents/*.md
+  - docs/results/**/*.md
+  - docs/results/**/*.json
+  - docs/results/**/*.jsonl
+  - docs/results/**/*.txt
+  - docs/results/**/*.csv
+  - docs/results/**/*.yaml
+  - docs/RESULTS.md
+  - docs/*_thresholds.yaml
+  - docs/*.md
+  - README.md
+  - CLAUDE.md
+# Listed (path, size, commit) but not parsed unless flag rag_index_logs is on.
+list_only:
+  - docs/results/**/*.log
+  - docs/results/**/*.out
+max_parse_bytes: 2000000     # larger files: listed only
+
+# NEVER opened (checked before any `git show`). Regexes on the repo-relative path. Suite definitions, ground truth,
+# held-out briefs/formats (decision D1).
+deny:
+  - '(^|/)blind/'
+  - 'heldout[^/]*\.ya?ml$'
+  - '_gt\.json$'
+  - 'heldout[^/]*_brief\.md$'
+  - 'heldout_format\.md$'
+  - 'heldout_pins'
+  - '(^|/)suites/'
+# Held-out DATA folders (decision D1): listed by path + size + commit only, contents never read. Held-out REPORTS
+# (docs/results/*heldout*.md, directly in docs/results/) are imported.
+heldout_data:
+  - '^docs/results/data/.*(heldout|held_out|blind)'
