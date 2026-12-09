@@ -1,0 +1,262 @@
+# RoboForge design (Step 1, 2026-12-09; approved 2026-12-09 with the decisions in section 13)
+
+## 1. Goal
+One read-only hub over five robot projects: every committed result and incident lands in one database with its
+source (project, file:line, commit); a dashboard, an incident explorer, a RAG chat that answers only from those
+sources, LLM summaries, and a What-if Lab that re-scores saved logs offline and never calls its output a result.
+
+## 2. What the projects actually commit (surveyed 2026-12-09 with `git ls-files` / `git show` on HEAD only)
+
+| project | branch @ HEAD | tracked files | text under docs/ (md/json/jsonl/txt/log/yaml/csv) | results docs | incidents.jsonl |
+|---|---|---|---|---|---|
+| gurdy2 | main @ 4c7d047 | 1754 | 431 files, 9.7 MB (63 md, 0.46 MB) | `docs/RESULTS.md` + 49 md in `docs/results/` + 1072 files in `docs/results/data/` (png, npz, txt, log, json) | **none committed** (only incident-graph code in `ops/incidents/`) |
+| gurdy3 | main @ 10c0ea8 | 4500 | 2506 files, 76.3 MB (269 md, 1.57 MB) | 189 md in `docs/results/`; 3016 files in `docs/results/data/<campaign>/` incl. `tries.jsonl` + `summary.json` (15) | 115 records |
+| gurdy4 | master @ bcc7e15 | 585 | 72 files, 0.7 MB (67 md) | 42 dated md (`2026-11-27_claw_mission_gazebo.md` ...), 2 json | 125 records |
+| humanoid | master @ 349e3de | 626 | 254 files, 16.8 MB (23 md) | `docs/results/data/<run>/` (log, json `result.json`, yaml); `docs/*_thresholds.yaml` | 71 records |
+| humanoid2 | master @ 2348e32 | 845 | 374 files, 34.4 MB (26 md) | 1 md (`stage2_round3.md`) + `docs/results/data/<run>/` + `docs/*_thresholds.yaml` | 93 records |
+
+Findings that shape the design:
+1. **Results are mostly narrative markdown** with embedded tables. gurdy4 docs have check tables
+   (`check | value | threshold | ok`) and per-try tables; gurdy2/3 have comparison tables; humanoid* keep numbers
+   in `result.json` / `summary.json` plus pre-registered `*_thresholds.yaml`. Structured extraction will be partial;
+   everything is still searchable as text.
+2. **Incident schemas differ per project** (same core fields `id, date, robot, symptom, logs, root_cause,
+   evidence, fix_commit, test_added`):
+   - `evidence`: gurdy3 = list of `{file, at_commit, line, text}` + `evidence_status`; gurdy4 = `{status, lines[]}`;
+     humanoid* = free string ("partial: commit 846f427 ...").
+   - `fix_commit`: list / string / "this commit"; `date`: `2026-11-27` or `2026-11-27T07:49Z`;
+     ids: `INC-20261114-01`, `INC-2026-11-27-10`, `INC-0001` (so RoboForge ids are `<project>:<id>`).
+   - extra keys in a few records (`decision`, `verification`, `next`, `held_out`, `note`): kept in `raw`.
+3. **humanoid2 is a fork of humanoid**: its INC-0001..0071 are byte-identical to humanoid's, and many
+   `docs/results/data` files are shared. Import both but mark copies `inherited_from` so counts and similarity
+   search do not double-count.
+4. **Many incidents cite git-ignored logs** (`results/...`, `rl_runs/...`, "git-ignored: derived from the
+   operator's body"). Shown as "not committed", never read.
+5. **Held-out material sits next to results.** Suite definitions/ground truth exist (gurdy3 `brain/eval/blind/*.yaml`,
+   gurdy4 `ros2_ws/.../redteam_flight_heldout_v*.yaml`, `docs/data/lab4_air*/*_gt.json`, humanoid2
+   `src/humanoid_rl/eval/walk_heldout*.yaml`, `heldout_pins.yaml`, `docs/*heldout*_brief.md`). Held-out run
+   reports (`docs/results/*heldout*.md`) and held-out run data (gurdy3 `docs/results/data/vln_blind_v*/`,
+   `vla_heldout_v1/`) also exist. See 3.3 for the rule (an open question for you).
+6. **Three splits, not two**: dev, held-out, and "practice / NOT judged" (humanoid2 S6). Plus "unknown" when a doc
+   does not say.
+7. **Worktrees**: gurdy3 has 9 and gurdy4 13 worktrees on other branches / detached commits. RoboForge imports the
+   default branch HEAD only (decision D2); worktree branches would be a separate later decision.
+8. **Sizes are small for text**: all markdown together is ~3 MB; the bulk is logs and json data (gurdy3 76 MB).
+   Binaries (png, npz, mp4, gif) are never imported, only listed.
+9. `scripts/gpu_lock.sh` is byte-identical in gurdy3, gurdy4, humanoid, humanoid2 (GPU_LOCK_VERSION 2). RoboForge
+   copies it unchanged.
+10. Machine: RTX 4050 Laptop **6 GB VRAM**, WSL2 with **7 GB RAM**, 12 cores, Docker 29 + Compose v5, Python 3.14,
+    no Node on the host (frontend builds in Docker / CI). Docker is **Docker Desktop** (WSL integration).
+    **Ollama runs on Windows** (`ollama.exe`) and is not reachable from WSL over HTTP (NAT networking); humanoid
+    reaches it through the Windows `curl.exe` (WSL interop). That stays as is (decision D4, section 13).
+
+## 3. Importer
+
+### 3.1 Read path (read-only by construction)
+`GitReader(repo)` runs only `git ls-files | ls-tree | show | log | rev-parse | cat-file` with `GIT_OPTIONAL_LOCKS=0`
+(so git never refreshes the index, which is a write). Repos are bind-mounted `:ro` into the importer container.
+Every read is pinned to a commit: `import_commit = rev-parse <branch>`; files are read with
+`git show <import_commit>:<path>`; `last_commit` per file = `git log -1 --format=%H <import_commit> -- <path>`.
+
+### 3.2 What is read (`config/import.yaml`, allowlist)
+- `docs/incidents/incidents.jsonl`, `docs/incidents/*.md`
+- `docs/results/**/*.{md,json,jsonl,txt,csv,yaml}`, `docs/RESULTS.md`, `docs/*_thresholds.yaml`
+- top-level `docs/*.md`, `README.md`, `CLAUDE.md` (context for RAG, not results)
+- `.log` / `.out` files: listed with size; indexed for RAG only behind flag `rag_index_logs` (noisy, large).
+- files > 2 MB: listed, not parsed (5 such files; e.g. humanoid* `teach1/analysis/b_record.jsonl`, 13.8 MB).
+- never: binaries, code directories (`src/`, `brain/`, `ros2_ws/`, `scripts/`, `rl/`, ...), `third_party/`.
+
+### 3.3 Denylist (never opened, enforced before `git show`; a test checks the list is applied)
+Paths matching `(^|/)blind/`, `heldout.*\.ya?ml$`, `_gt\.json$`, `heldout.*_brief\.md$`, `heldout_format\.md$`,
+`heldout_pins`, `suites/`, and any path the user adds. **Held-out RUN material (decision D1)**: the `.md`
+REPORTS of held-out runs that already happened (e.g. gurdy4 `docs/results/*heldout*.md`) are imported; held-out
+DATA folders (e.g. gurdy3 `docs/results/data/vln_blind_v*/`, `vla_heldout_v1/`) are listed by path + size + commit
+only, their contents never read (`status = listed`, `skip_reason = heldout_data`); suite definitions and ground
+truth are never opened.
+
+### 3.4 Parsers (each returns rows + provenance; unparsed content is still chunked for RAG)
+| parser | input | output |
+|---|---|---|
+| `incidents_jsonl` | one record per line | `incident` row, line = jsonl line; normalises evidence (3 shapes), fix_commit (list), date (ISO, keeps original), root-cause status (`confirmed / partial / not_confirmed / unknown` from `evidence_status`, `evidence.status`, or "NOT CONFIRMED"/"PARTIAL" prefixes) |
+| `md_results` | results md | one `run` per doc (title, date from filename/heading, split); `result` rows from (a) check tables `check/value/threshold/ok`, (b) per-try tables, (c) headline verdicts like `**2 / 3 PASS**`; each with the exact line and quoted text |
+| `json_summary` | `summary.json`, `result.json` | flattened numeric leaves (`can.success = 2`) with JSON path; line = line of the key in the committed text |
+| `jsonl_tries` | `tries.jsonl` | per-try records kept as saved logs for the What-if Lab (not shown as results) |
+| `thresholds_yaml` | `*_thresholds.yaml` | named thresholds with line, used by the What-if Lab and shown next to results |
+- **Split** (`dev / heldout / practice / unknown`) from filename + heading + table keywords (`heldout`, `held-out`,
+  `blind`, `dev`, `practice`, `NOT judged`). Ambiguous -> `unknown` (shown in its own column, never merged).
+- **Dedup**: same `(path, blob sha)` or same incident JSON in humanoid and humanoid2 -> `inherited_from`.
+- **Coverage report** after each import: per project, files seen / parsed / with >= 1 structured result / skipped
+  (with reason). This is how we will know how partial the extraction is, measured not guessed.
+- Background job: `POST /api/import` enqueues; the worker (same image, `nice -n 19`) is idempotent: a project whose
+  `import_commit` did not change is skipped.
+
+## 4. Data model (Postgres 16 + pgvector; SQLite only for unit tests)
+```
+project(id, name, repo_path, branch, import_commit, imported_at)
+source_file(id, project_id, path, blob_sha, last_commit, import_commit, kind, bytes, n_lines,
+            status[parsed|listed|skipped|denied], skip_reason, inherited_from_id)
+run(id, project_id, source_file_id, name, date, split, suite_version, verdict, line)
+result(id, run_id, name, value, unit, threshold, comparator, ok, try_index,
+       source_file_id, line_start, line_end, quote)          -- every number carries file:line + quote
+incident(id, project_id, ext_id, date, date_raw, robot, env, symptom, root_cause, root_cause_status,
+         evidence jsonb, fix_commits text[], test_added, logs jsonb, source_file_id, line,
+         inherited_from_id, raw jsonb)
+chunk(id, source_file_id, line_start, line_end, text, kind, tsv tsvector, embedding vector(384))
+incident_group(id, method, params, created) ; incident_group_member(group_id, incident_id, score)
+llm_output(id, kind, input_hash, model, prompt_version, text, citations jsonb, guard_report jsonb, created)
+whatif_run(id, created, adapter, target_run_id, changed_thresholds jsonb, parity_ok, output jsonb,
+           label = 'WHAT-IF, not a result')                   -- CHECK constraint on the label
+import_job(id, started, finished, status, project, counts jsonb, errors jsonb)
+```
+A source link is always `{project, path, line_start, line_end, commit}`; the UI renders it as
+`gurdy4 docs/results/2026-11-29b_claw_dev_and_heldout_v3.md:18 @ a1b2c3d` and opens the source viewer.
+
+## 5. API (FastAPI, `/api`, OpenAPI docs at `/docs`)
+- `GET /projects`, `GET /projects/{p}/runs?split=`, `GET /runs/{id}` (results + sources), `GET /results?name=&project=`
+- `GET /source/{project}/{commit}/{path}?lines=a-b` (text from the DB copy, highlighted lines; never from disk)
+- `GET /incidents?q=&project=&status=&from=&to=`, `GET /incidents/{id}`, `GET /incidents/{id}/similar`,
+  `GET /incidents/groups`, `GET /incidents/timeline`
+- `POST /ask {question, project?}` -> `{answer, found, citations[], retrieval[], guard}` (flag `ask_rag`)
+- `POST /llm/summarise/incident/{id}`, `POST /llm/groups/label` (flags `llm_incident_summary`, `llm_group_labels`)
+- `GET /whatif/adapters`, `POST /whatif {adapter, run_id, thresholds}` -> always `label: "WHAT-IF, not a result"`
+  (flag `whatif_lab`), `POST /whatif/{id}/explain` (flag `llm_whatif_explain`)
+- `POST /import`, `GET /import/jobs`, `GET /health` (DB; from S5 also LLM bridge + gpu lock status)
+
+## 6. Pages (Next.js + TypeScript, App Router)
+- `/` projects overview: per project, runs and incident counts, last import commit, coverage.
+- `/projects/[p]`: runs list with **separate Dev / Held-out / Practice / Unknown tabs**; pass/fail chips.
+- `/runs/[id]`: results table; every number is a link to the source viewer; thresholds next to values.
+- `/source/...`: file at commit with highlighted lines.
+- `/incidents`: search box + filters, timeline (chart by date x project, colour = root-cause status),
+  detail drawer with evidence, fix commits, "similar incidents" (cross-project) and groups.
+- `/ask`: chat; each answer shows citation chips (project, file:line, commit) and a "sources used" panel; refusals
+  shown plainly.
+- `/whatif`: pick run + adapter, edit thresholds, see before/after verdicts; red banner "WHAT-IF, not a result";
+  optional plain-words explanation.
+Charts: Recharts. Tests: Vitest + Testing Library; one Playwright smoke test in CI (S2+).
+
+## 7. Ask RoboForge (RAG) pipeline
+**RAG** = retrieve the most relevant passages first, then let the LLM write an answer only from them. Example: for
+"why did the claw mission fail in Gurdy 4.0?" it fetches the gurdy4 claw docs and incident records, and the model
+must quote those.
+1. **Chunking**: markdown by heading section, split to ~350 tokens with 50-token overlap, keeping line ranges;
+   one chunk per incident record; json summaries flattened to `path: value` lines; tables kept whole when < 350 tokens.
+   Estimated corpus: ~3 MB md + incidents -> roughly 5-10 k chunks (ESTIMATE; S3 measures it).
+2. **Embedding**: `BAAI/bge-small-en-v1.5` (384-d) via fastembed (ONNX, CPU, `nice -n 19`). CPU keeps the GPU free
+   for Ollama and needs no GPU lock. An **embedding** is a vector so that similar texts are close; e.g. "claw dropped
+   the box" lands near "box lost at takeoff" even with no shared words.
+3. **Store**: pgvector inside the same Postgres (one service fewer than Qdrant; RAM is 7 GB).
+4. **Retrieval (hybrid)**: BM25-style full-text (Postgres `ts_rank_cd`) + vector cosine, fused with reciprocal rank
+   fusion (RRF: score = sum of 1/(60 + rank) over both lists), top 8. Project aliases ("Gurdy 4.0", "gurdy 4",
+   "G1 humanoid v2") map to a project filter when the question names one.
+5. **Weak-retrieval gate**: if the best fused score / vector similarity is below a threshold (tuned on the DEV set
+   only), answer "not found in the sources" without calling the LLM.
+6. **Generation**: qwen2.5:7b on Windows Ollama through the LLM bridge (section 8.1), temperature 0.2, fixed seed
+   per run, `keep_alive: 0`, under the GPU lock.
+   Prompt: numbered sources `[S1]..[S8]` with project/file:line/commit; answer only from them; every sentence cites
+   `[S#]`; if the sources do not answer, output exactly `NOT_FOUND`. JSON output `{found, answer, citations}`.
+7. **Guard (deterministic, after the LLM)**: every cited id exists; every number in the answer (normalised: units,
+   %, ranges) appears in at least one cited chunk; at least one citation per sentence. Fail -> one retry with the
+   violations listed -> still failing -> "not found in the sources" (and the guard report is logged). This is what
+   makes "never invent numbers" checkable rather than hoped for.
+8. Response maps `[S#]` to `{project, path, line_start, line_end, commit}`.
+
+## 8. LLM uses (all default-off, cached in `llm_output` by input hash + model + prompt version)
+
+### 8.1 How RoboForge reaches Ollama (decision D4; built and checked at S5, not needed for S0-S4)
+Reuse humanoid's working method, change nothing on Windows: POST the JSON body on stdin to
+`/mnt/c/Windows/System32/curl.exe ... http://127.0.0.1:11434/api/...` (WSL interop), under `~/projects/.gpu_lock`,
+`keep_alive: 0`, then `ollama.exe stop <model>` before the lock is released. Consequence: `curl.exe` cannot run
+inside a Linux container, so all LLM calls go through a small **host-side LLM bridge** process in WSL
+(`backend/roboforge/llm/bridge.py`). It takes the GPU lock with real host pids (which also avoids the
+container-pid-namespace problem of the shared lock) and records model, seed, timing and lock owner.
+- Batch jobs (incident summaries, eval runs) run on the WSL host as CLI commands that use the bridge directly and
+  write to Postgres through its published port `127.0.0.1:5432`. This path certainly works.
+- Interactive `/ask` from the API container needs the container to reach the bridge; with Docker Desktop that route
+  (`host.docker.internal` -> Windows -> WSL localhost forwarding) is UNVERIFIED. S5 checks it; fallback: run the API
+  on the WSL host for the Ask feature. No Windows or `.wslconfig` change in any case.
+
+- **Incident summary** (gemma3:4b, faster): 2-3 plain sentences from the incident record only, with the same guard.
+- **Similar-incident grouping**: done WITHOUT the LLM (embedding cosine + agglomerative clustering, threshold set
+  on dev); the LLM only writes a short group label + common cause, citing member incidents.
+- **What-if explanation** (qwen2.5:7b): explains a What-if diff in plain words, only from the diff table; output keeps
+  the WHAT-IF label.
+- Batches (summarise all incidents) take the GPU lock once for the batch; interactive calls use
+  `GPU_LOCK_TIMEOUT=20` and return "GPU busy (held by OWNER)".
+
+## 9. What-if Lab rules
+1. Inputs: only saved, committed, imported data (DB copies). Never runs a simulator or a project script.
+2. Adapters are explicit per format; v1 candidates (chosen at S4 by what the import actually yields):
+   A1 gurdy4 check tables (`value` vs `threshold`, comparator inferred from the original `ok` column);
+   A2 gurdy3 `grasp_test` `tries.jsonl` / `summary.json` (e.g. yaw-error, time thresholds);
+   A3 humanoid* `result.json` vs `*_thresholds.yaml`.
+3. **Parity gate**: re-scoring with the ORIGINAL thresholds must reproduce every original verdict; otherwise the
+   adapter is refused for that run ("cannot re-score: parity failed at row X"). Rows with `inf`, missing values or
+   an ambiguous comparator are "not re-scorable", never guessed.
+4. Every output (API, UI, CSV/JSON export, LLM explanation) carries `WHAT-IF, not a result`; stored only in
+   `whatif_run`; never shown in dashboard numbers; never written to any project (no code path can: the only project
+   access is `GitReader`).
+5. A What-if can show "this run would have passed with threshold X"; it never claims a robot behaviour.
+
+## 10. Evaluation plan
+**Sets**
+- `eval/heldout/rag_questions_v1.jsonl`: written by an INDEPENDENT AUTHOR (not Claude, decision D3) from the brief
+  `docs/rag_heldout_format.md`, committed alone (one commit, only `eval/heldout/`) before S5 starts; sha256 pinned in
+  `eval/heldout/PINS` in that commit. Claude never opens it. Suggested size 40-60 questions: ~70 %
+  answerable (per project, incident "why", number lookups, cross-project), ~30 % unanswerable (plausible but not in
+  the sources). Format per line: `{id, question, answerable, must_include: [facts / numbers with tolerance],
+  gold_sources: [{project, path}], notes}`.
+- `eval/dev/rag_questions_dev.jsonl`: ~15 questions written by Claude, used for tuning; 1 dev run.
+
+**Metrics** (all automatic, failures also read by hand)
+- answer accuracy: answerable question, all `must_include` items present (numbers within tolerance).
+- citation accuracy: share of citations that point to a gold source file AND whose cited lines contain the cited
+  fact/number.
+- hallucination rate (target 0): share of answers with any number or entity not present in the cited chunks
+  (numeric part automatic; named-entity part checked by hand on failures; reported separately).
+- refusal correctness: unanswerable -> refused (true refusal); answerable -> not refused; report both rates.
+- also: latency (s/question, includes model load with keep_alive 0).
+
+**Baseline**: BM25 only, no LLM: answer = top-3 passages, refusal when the top BM25 score is under a dev-tuned
+threshold. Scored with the same metrics (accuracy = facts present in the returned passages).
+
+**Runs**: dev 1 run (S5). Held-out 3 runs at S7 (seeds 1, 2, 3, temperature 0.2, same config frozen in a commit
+before run 1), reported as mean, range, and every failure with its root cause (incident records where it is a bug).
+Not run / limits are listed in the report.
+
+## 11. Stages (each: plan shown -> approval -> build -> tests -> local commit)
+| stage | content | exit check |
+|---|---|---|
+| S0 | repo skeleton (backend/, frontend/, config/flags.yaml + flag test, scripts/gpu_lock.sh copy + test, import.yaml, docs/incidents/incidents.jsonl), Docker Compose (postgres+pgvector, api, worker, web), GitHub Actions CI (pytest, vitest, lint). No Ollama work (D4) | `docker compose up` healthy; CI green locally (act not needed: same commands) |
+| S1 | importer: GitReader, allow/denylist, 5 parsers, provenance, splits, dedup, coverage report | unit tests on fixtures; full import of the 5 projects with counts + coverage table |
+| S2 | API + dashboard pages (projects, runs, results, source viewer, split tabs) | every rendered number links to a source line (test) |
+| S3 | chunking + embeddings, incident explorer (search, timeline, similar, groups) | similar-incident spot check on 10 incidents (by hand, reported) |
+| S4 | What-if Lab (adapters, parity gate, labels; no LLM) | parity 100 % on original thresholds for every enabled adapter; label tests |
+| S5 | LLM bridge (8.1) check, RAG + BM25 baseline + eval harness + Ask page; **gate: the independent author's held-out set is committed (alone) before S5 starts** | 1 dev run (RAG + baseline) reported |
+| S6 | LLM features: incident summaries, group labels, What-if explanation, with the guard | dev spot checks; guard rejections counted |
+| S7 | held-out: 3 runs RAG + baseline, report (mean, range, failures + root causes), README with honest limits | report committed |
+
+## 12. Risks
+| risk | mitigation |
+|---|---|
+| Ollama (Windows) reachable only via `curl.exe` interop, not from containers | host-side LLM bridge (8.1); batch jobs on the host; Ask route checked at S5 with a host-API fallback; no Windows / WSL networking changes |
+| 7 GB WSL RAM: Postgres + API + worker + Next.js + embeddings | pgvector not Qdrant; embedding in the worker only; Next.js prod build in compose; measure at S0 |
+| 6 GB VRAM: qwen2.5:7b (~4.7 GB Q4) is near the limit; keep_alive 0 adds ~5-15 s load per question (ESTIMATE) | one model at a time under the lock; latency reported honestly; gemma3:4b for summaries |
+| GPU lock from inside a container (pid namespaces: other projects cannot `kill -0` our pid) | only the host-side LLM bridge takes the lock; no container ever does |
+| Narrative markdown -> partial structured extraction | coverage report; everything still RAG-searchable; no invented structure |
+| Small model ignores citation format / makes up numbers | JSON output + deterministic guard + refusal fallback; measured as hallucination rate |
+| Builder exposure to held-out questions | Claude never opens `eval/heldout/`; runner reads it; pinned hash; set committed before S5 |
+| Held-out suite leakage from the source projects | denylist before any read; held-out run data metadata-only until approved |
+| Duplicate humanoid / humanoid2 content skews counts and similarity | `inherited_from` dedup |
+| Privacy: humanoid* body-derived data (some committed analysis files) | not parsed beyond size cap; listed only; ask before indexing |
+| Python 3.14 on host lacks wheels (onnxruntime etc.) | backend pinned to Python 3.12 in Docker and CI |
+| Mixed date / id formats | normalised fields + raw kept; ids namespaced `<project>:<id>` |
+
+## 13. Decisions (user, 2026-12-09)
+- D1 held-out material: import held-out REPORTS; list held-out DATA folders by path + size only; never open suite
+  definitions or ground-truth files (section 3.3).
+- D2 branches: default branch HEAD only; worktree branches maybe later, as a separate decision.
+- D3 RAG held-out set: written by an independent author (not Claude) from `docs/rag_heldout_format.md`, committed
+  alone before S5; Claude never opens it.
+- D4 Ollama: do NOT change Windows `OLLAMA_HOST` or `.wslconfig` networking. Reuse humanoid's method (Windows
+  Ollama via `curl.exe` from WSL, under the GPU lock, unload after) in S5/S6, checked then (section 8.1).
