@@ -357,3 +357,31 @@ Status: S0 done 2026-12-09; S1 + S2 done 2026-12-10 (docs/results/2026-12-10_s1_
   `/incidents/[id]` detail with source link, evidence, similar incidents (score), group.
 - **Exit check**: by-hand spot check of the top-3 similar incidents for 10 random incidents (my judgement, reported
   as such, not a metric); embedding time and worker memory measured.
+
+### S4 What-if Lab (pre-approved under D5; inside the design, no LLM)
+Adapters chosen from what the S1 import yields (DB survey 2026-12-10):
+- **A1 gurdy4 check tables** (`result.kind = check`, 99 rows): a row is re-scorable only with a numeric value, a
+  numeric threshold, the original `ok`, and a comparator inferred at import (43 rows). value == threshold with `ok`
+  (31 rows) = ambiguous comparator -> "not re-scorable"; no `ok` (25) -> "not re-scorable: no original verdict".
+  Run verdict = all rows ok; it is re-scored only if every check row of that run is re-scorable.
+- **A3 humanoid* `result.json`** (29 files with their own `thresholds` block, per-check `pass`, `verdict`): explicit
+  rule table per family in `config/whatif.yaml` (check name pattern, value path inside the check, threshold key,
+  comparator), written from the family's committed `*_thresholds.yaml` comments. v1 families: `legs1`
+  (legs_sway) and `teach1`; other families listed as "no adapter rules yet". The original thresholds are the run's
+  own `thresholds` block (what the run actually used), not today's yaml.
+- **A2 gurdy3 `tries.jsonl` DROPPED for v1**: the committed records hold reply text and poses but no
+  threshold/verdict pair; re-scoring would mean re-implementing gurdy3's judge (not a re-score of saved verdicts).
+- **Parity gate** (design 9.3): before any What-if, re-score with the original thresholds; every re-scorable item
+  AND the run verdict must reproduce exactly, else 409 "cannot re-score: parity failed at <item>". A `parity`
+  report command lists, per adapter, runs passing parity / runs tried, every failure with its item.
+- **API** (flag `whatif_lab`): `GET /api/whatif/adapters`, `GET /api/whatif/runs?adapter=` (runs + parity status),
+  `GET /api/whatif/runs/{adapter}/{run_id}` (items + original thresholds), `POST /api/whatif {adapter, run_id,
+  thresholds}` -> stored `whatif_run` (migration 0005; CHECK constraint label = 'WHAT-IF, not a result'),
+  `GET /api/whatif/{id}`, `GET /api/whatif/{id}/export.csv|.json` (label in the header / first field).
+- **Page** `/whatif`: pick adapter + run, edit thresholds, before/after per item, red banner "WHAT-IF, not a
+  result" above everything; never linked from dashboard numbers.
+- **Tests**: parity on synthetic runs (pass + deliberately broken rule -> refused), comparator edge cases (equality,
+  inf, missing -> not re-scorable), label present on every API response + export + DB constraint, no write path to
+  projects (the What-if module imports nothing from `importer.gitreader`), flag gate.
+- **Exit check**: parity 100 % on every run an adapter claims (any failure -> rule fixed or run excluded with the
+  reason, reported; incident record if it is a bug), one hand-checked What-if per adapter.
