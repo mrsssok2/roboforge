@@ -29,6 +29,7 @@ class ProjectCfg:
     branch: str
     fork_of: str | None = None
     dataset_test_split: bool = False  # 'test split / test set' is a dataset split, not held-out (gurdy2)
+    dataset_test_split_copies_of: str | None = None  # same rule, only for byte-identical copies of that project
 
 
 @dataclass
@@ -100,7 +101,14 @@ def load_import_config(path: Path | None = None, projects_dir: Path | None = Non
     projects = {}
     for name, p in raw["projects"].items():
         repo = base / name if base else Path(os.path.expanduser(p["path"]))
-        projects[name] = ProjectCfg(name, repo, p["branch"], p.get("fork_of"), bool(p.get("dataset_test_split", False)))
+        projects[name] = ProjectCfg(
+            name,
+            repo,
+            p["branch"],
+            p.get("fork_of"),
+            bool(p.get("dataset_test_split", False)),
+            p.get("dataset_test_split_copies_of"),
+        )
     return ImportConfig(
         projects=projects,
         allow=raw["allow"],

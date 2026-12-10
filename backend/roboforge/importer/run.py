@@ -176,8 +176,11 @@ def import_project(session: Session, cfg: ImportConfig, pcfg: ProjectCfg, force:
     session.flush()
     if is_on("split_refs", load_flags()):
         project.counts = {**project.counts, "split_refs": apply_split_refs(session, project.id)}
-    if pcfg.dataset_test_split and is_on("dataset_test_split", load_flags()):
-        project.counts = {**project.counts, "dataset_test_split": apply_dataset_test_split(session, project.id)}
+    if (pcfg.dataset_test_split or pcfg.dataset_test_split_copies_of) and is_on("dataset_test_split", load_flags()):
+        project.counts = {
+            **project.counts,
+            "dataset_test_split": apply_dataset_test_split(session, project.id, pcfg.dataset_test_split_copies_of),
+        }
     link_forks(session, cfg, pcfg.name)
     after = _totals(session, project.id)
     project.counts = {
@@ -368,9 +371,13 @@ def _relabel(session: Session, run: Run, split: str, source: str, reason: str) -
     )
 
 
-def apply_dataset_test_split(session: Session, project_id: int) -> dict:
+def apply_dataset_test_split(session: Session, project_id: int, copies_of: str | None = None) -> dict:
     """Flag `dataset_test_split` + project option: explicit 'test split / test set' statements -> split test_split;
-    held-out labels that rest only on test-set wording are withdrawn (test_split.py)."""
+    held-out labels that rest only on test-set wording are withdrawn (dataset_split.py).
+
+    copies_of (gurdy3 -> gurdy2): only runs whose file is a byte-identical copy of that project's file (same path,
+    same git blob) are looked at, and only rows in such copied docs count as link statements. Everything written in
+    this project itself (under its held-out rule) is never touched."""
     runs = list(session.scalars(select(Run).where(Run.project_id == project_id)))
     files = {
         sf.id: sf
@@ -378,14 +385,27 @@ def apply_dataset_test_split(session: Session, project_id: int) -> dict:
             select(SourceFile).where(SourceFile.project_id == project_id, SourceFile.text.is_not(None))
         )
     }
+    out: Counter = Counter()
+    note = ""
+    if copies_of:
+        parent = session.scalar(select(Project).where(Project.name == copies_of))
+        if parent is None:
+            return {"skipped": f"{copies_of} not imported"}
+        same = set(
+            session.execute(select(SourceFile.path, SourceFile.blob_sha).where(SourceFile.project_id == parent.id))
+        )
+        files = {k: sf for k, sf in files.items() if (sf.path, sf.blob_sha) in same}
+        eligible = [r for r in runs if r.source_file_id in files]
+        out["copies"], out["not_copies"] = len(eligible), len(runs) - len(eligible)
+        runs = eligible
+        note = f"; byte-identical copy of {copies_of}'s file (written before this project's held-out rule)"
     docs = {sf.path: sf.text for sf in files.values() if sf.path.endswith(".md")}
     rows = rows_saying_test(docs, {r.name for r in runs})
-    out: Counter = Counter()
     for run in runs:
         sf = files.get(run.source_file_id)
         text = sf.text if sf is not None and sf.path.endswith(".md") else None
         if d := decide_test_split(text, rows.get(run.name, [])):
-            _relabel(session, run, "test_split", d[0], f"{d[1]} ({TOOLTIP})")
+            _relabel(session, run, "test_split", d[0], f"{d[1]} ({TOOLTIP}){note}")
             out[d[0]] += 1
         elif run.split == "heldout" and run.split_source == "heading" and text:
             if h := heldout_only_from_test_wording(text):
@@ -396,7 +416,7 @@ def apply_dataset_test_split(session: Session, project_id: int) -> dict:
                     "none",
                     f"the only held-out wording is the heading '{h[:120]}', which speaks of the dataset test set; "
                     "in this project a test set is not held-out (user decision 2026-12-10) and no other statement "
-                    "gives the split",
+                    f"gives the split{note}",
                 )
                 out["withdrawn"] += 1
     session.flush()

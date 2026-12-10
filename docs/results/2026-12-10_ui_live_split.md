@@ -135,3 +135,33 @@ Small gaps fixed:
 
 Totals after: held-out runs 48 (was 52), test split (dataset) 5, dev 39, mixed 13, unknown 352. Groups rebuilt at 0.90
 (unvalidated): 48 groups, 119 incidents (unchanged). Tests: backend 137, frontend 56. Screenshots: screens/2026-12-10/after2/.
+
+## Follow-up 2 (user decision 2026-12-10): same rule for gurdy3, gurdy2-era copies only
+
+config/import.yaml: gurdy3 `dataset_test_split_copies_of: gurdy2`. A gurdy3 run is looked at only when its file is a
+byte-identical copy of gurdy2's (same path, same git blob in gurdy2 HEAD 4c7d047); only rows inside such copied docs
+count as link statements. Why these are gurdy2-era: gurdy2 has no held-out rule and its newest file commit is
+2026-11-19; gurdy3's held-out work starts with its "3.0 plan (2026-11-21)" (gurdy3 CLAUDE.md:4); the last commit of each
+changed file exists in gurdy2's history (`git cat-file -e`, read-only).
+
+Shown to the user as a dry run BEFORE committing (`scripts/dryrun_dataset_test_split.py gurdy3 gurdy2`: one transaction,
+rolled back, exit 1 if a non-copy would move). Live import job 61 matched it exactly:
+46 copies / 224 not copies; 5 runs changed, 0 of them non-copies; the 32 held-out runs written in gurdy3 all stay
+held-out.
+
+| gurdy3 run | before -> after | deciding statement | file last changed |
+|---|---|---|---|
+| phase4_detector.md | heldout -> test_split | preamble line 5 "on the **held-out test split** (314 images, 487 boxes)" | 6ff1ef5 2026-11-17 |
+| phase5_datagen.md | heldout -> unknown | only held-out wording: heading "Held out from the test set (and how strictly)" | ca20907 2026-11-17 |
+| phase4c_v2.md | unknown -> test_split | preamble line 4 "Test splits, score >= 0.35, IoU 0.5" | 59f024f 2026-11-17 |
+| phase5_eval_base.md | unknown -> test_split | title "... on the 100-command test set" | ca20907 2026-11-17 |
+| phase5_eval_baseline.md | unknown -> test_split | title "Phase 5 — test set v1 and keyword baseline" | af5e237 2026-11-18 |
+
+Not changed: phase5_eval_sft_v2.md stays unknown (in gurdy2 the README:95 row decided it; gurdy3's README is not a
+byte-identical copy, so its rows are not gurdy2-era statements).
+
+gurdy3 runs: heldout 34 -> 32, test_split 0 -> 4, unknown 217 -> 215 (dev 13, mixed 6 unchanged).
+gurdy3 results: heldout 1,358 -> 1,300, test_split 0 -> 140, unknown 11,707 -> 11,625 (total 13,613 both).
+All projects now: heldout 46, test_split 9, dev 39, mixed 13, unknown 350 (457 runs). Embedding job 62 (7 min CPU);
+groups rebuilt at 0.90 (unvalidated): 48 groups, 119 incidents (unchanged). Tests: backend 139 (2 new: edited copy,
+gurdy3-only held-out doc and gurdy3-only README row never move; parent not imported -> skipped).

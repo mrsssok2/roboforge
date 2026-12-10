@@ -149,3 +149,62 @@ def test_import_project_not_opted_in(session, tmp_path, flags_on):
     cfg = setup(tmp_path, option=False)
     import_project(session, cfg, cfg.projects["g2"])
     assert runs(session)["phase4_detector.md"].split == "heldout"
+
+
+# gurdy3: the rule applies ONLY to byte-identical copies of gurdy2's files (same path + same git blob)
+OWN = "# Lab4 eval\n\nAll numbers below are on the held-out test split (written under the held-out rule).\n\n" + TABLE
+CHILD_README = "# g3\n| a | b |\n|---|---|\n| brain | test set eval | [x](docs/results/phase5_eval_ood.md) |\n"
+
+
+def setup_copies(tmp_path):
+    parent = make_project(tmp_path, "g2")
+    for name, text in (
+        ("phase4_detector.md", DETECTOR),
+        ("phase5_datagen.md", DATAGEN),
+        ("phase4c_v2.md", C_V2),
+        ("phase5_eval_ood.md", OOD),
+    ):
+        write(parent, f"docs/results/{name}", text)
+    git(parent, "add", "-A")
+    git(parent, "commit", "-q", "-m", "g2")
+    child = tmp_path / "g3"
+    git(tmp_path, "clone", "-q", str(parent), str(child))
+    write(child, "docs/results/own_heldout.md", OWN)  # written in g3, after the rule
+    write(child, "docs/results/phase4c_v2.md", C_V2 + "\nedited in g3\n")  # copy edited in g3: not a copy any more
+    write(child, "README.md", CHILD_README)  # g3-era row saying 'test set': not used
+    git(child, "add", "-A")
+    git(child, "commit", "-q", "-m", "g3")
+    cfg = load_import_config(REPO_ROOT / "config/import.yaml")
+    return replace(
+        cfg,
+        projects={
+            "g2": ProjectCfg("g2", parent, "main", dataset_test_split=True),
+            "g3": ProjectCfg("g3", child, "main", dataset_test_split_copies_of="g2"),
+        },
+    )
+
+
+def runs_of(session, project):
+    return {r.name.split("/")[-1]: r for r in session.scalars(select(Run).join(Project).where(Project.name == project))}
+
+
+def test_copies_only(session, tmp_path, flags_on):
+    flags_on("split_refs", "dataset_test_split")
+    cfg = setup_copies(tmp_path)
+    import_project(session, cfg, cfg.projects["g2"])
+    out = import_project(session, cfg, cfg.projects["g3"])
+    r = runs_of(session, "g3")
+    assert r["phase4_detector.md"].split == "test_split" and "copy of g2" in r["phase4_detector.md"].split_reason
+    assert r["phase5_datagen.md"].split == "unknown"  # withdrawn, copy
+    assert r["own_heldout.md"].split == "heldout"  # written under the held-out rule: never moves
+    assert r["phase4c_v2.md"].split == "unknown"  # edited copy: rule not applied (flag off would give the same)
+    assert r["phase5_eval_ood.md"].split == "unknown"  # g3-era README row is not a gurdy2-era statement
+    assert out["dataset_test_split"] == {"preamble": 1, "withdrawn": 1, "copies": 6, "not_copies": 2}
+
+
+def test_copies_parent_not_imported(session, tmp_path, flags_on):
+    flags_on("split_refs", "dataset_test_split")
+    cfg = setup_copies(tmp_path)
+    out = import_project(session, cfg, cfg.projects["g3"])
+    assert out["dataset_test_split"] == {"skipped": "g2 not imported"}
+    assert runs_of(session, "g3")["phase4_detector.md"].split == "heldout"

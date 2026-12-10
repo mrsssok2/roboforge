@@ -2,7 +2,7 @@
 # only (decision D2), via GitReader (allowlisted git subcommands, GIT_OPTIONAL_LOCKS=0); repos mounted :ro in Docker.
 projects:
   gurdy2:    {path: ~/projects/gurdy2,    branch: main, dataset_test_split: true}   # user decision 2026-12-10
-  gurdy3:    {path: ~/projects/gurdy3,    branch: main}
+  gurdy3:    {path: ~/projects/gurdy3,    branch: main, dataset_test_split_copies_of: gurdy2}   # user decision 2026-12-10: gurdy2-era byte-identical copies only
   gurdy4:    {path: ~/projects/gurdy4,    branch: master}
   humanoid:  {path: ~/projects/humanoid,  branch: master}
   humanoid2: {path: ~/projects/humanoid2, branch: master, fork_of: humanoid}   # dedup: inherited rows
