@@ -76,7 +76,9 @@ services:
       context: frontend
       target: web
       args:
-        API_URL: http://api:8000
+        API_URL: http://api:8000         # baked into the /api/* rewrite at build time
+    environment:
+      API_URL: http://api:8000           # read at request time by server components
     depends_on:
       api:
         condition: service_healthy

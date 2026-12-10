@@ -225,7 +225,7 @@ before run 1), reported as mean, range, and every failure with its root cause (i
 Not run / limits are listed in the report.
 
 ## 11. Stages (each: plan shown -> approval -> build -> tests -> local commit)
-Status: S0 done 2026-12-09; S1 done 2026-12-10 (docs/results/2026-12-10_s1_import.md); S2 in progress.
+Status: S0 done 2026-12-09; S1 + S2 done 2026-12-10 (docs/results/2026-12-10_s1_import.md, _s2_dashboard.md); S3 in progress.
 | stage | content | exit check |
 |---|---|---|
 | S0 | repo skeleton (backend/, frontend/, config/flags.yaml + flag test, scripts/gpu_lock.sh copy + test, import.yaml, docs/incidents/incidents.jsonl), Docker Compose (postgres+pgvector, api, worker, web), GitHub Actions CI (pytest, vitest, lint). No Ollama work (D4) | `docker compose up` healthy; CI green locally (act not needed: same commands) |

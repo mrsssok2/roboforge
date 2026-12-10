@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -9,7 +11,15 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <header className="top">
+          <Link href="/" className="brand">
+            RoboForge
+          </Link>
+          <span className="muted small">committed results + incidents of gurdy2-4, humanoid, humanoid2 (read-only)</span>
+        </header>
+        {children}
+      </body>
     </html>
   );
 }
