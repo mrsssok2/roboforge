@@ -35,11 +35,15 @@ def claim_one(session: Session, worker: str) -> ImportJob | None:
 
 
 def process(session: Session, job: ImportJob) -> None:
-    if not is_on("importer", load_flags()):
-        job.status, job.errors = "refused", [{"error": "feature flag `importer` is off"}]
+    flags = load_flags()
+    flag = "embeddings" if job.kind == "embed" else "importer"
+    if not is_on(flag, flags):
+        job.status, job.errors = "refused", [{"error": f"feature flag `{flag}` is off"}]
         job.finished = _now(session)
         session.commit()
         return
+    if job.kind == "embed":
+        return _process_embed(session, job)
     cfg = load_import_config()
     names = [job.project] if job.project else list(cfg.projects)
     counts, errors = {}, []
@@ -49,7 +53,35 @@ def process(session: Session, job: ImportJob) -> None:
             continue
         try:
             counts[name] = import_project(session, cfg, cfg.projects[name], force=job.force)
+            if "skipped" not in counts[name] and is_on("embeddings", flags):
+                session.add(ImportJob(kind="embed", project=name))  # chunks of this project were just replaced
             session.commit()  # one transaction per project: a failure leaves the previous import of it intact
+        except Exception as exc:
+            session.rollback()
+            errors.append(
+                {
+                    "project": name,
+                    "error": f"{type(exc).__name__}: {exc}"[:2000],
+                    "trace": traceback.format_exc()[-2000:],
+                }
+            )
+    job = session.get(ImportJob, job.id)
+    job.counts, job.errors = counts, errors
+    job.status = "failed" if errors else "done"
+    job.finished = _now(session)
+    session.commit()
+
+
+def _process_embed(session: Session, job: ImportJob) -> None:
+    from ..embed.jobs import embed_project, get_embedder
+    from ..models import Project
+
+    names = [job.project] if job.project else list(session.scalars(select(Project.name).order_by(Project.name)))
+    counts, errors = {}, []
+    for name in names:
+        try:
+            counts[name] = embed_project(session, name, get_embedder())
+            session.commit()
         except Exception as exc:
             session.rollback()
             errors.append(
@@ -77,7 +109,7 @@ def run_forever(poll_s: float = 5.0) -> None:
         with Session(get_engine()) as session:
             job = claim_one(session, worker)
             if job:
-                log.info("job %s project=%s force=%s", job.id, job.project, job.force)
+                log.info("job %s kind=%s project=%s force=%s", job.id, job.kind, job.project, job.force)
                 process(session, job)
                 log.info("job %s -> %s", job.id, session.get(ImportJob, job.id).status)
                 continue

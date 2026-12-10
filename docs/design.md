@@ -329,3 +329,31 @@ Status: S0 done 2026-12-09; S1 + S2 done 2026-12-10 (docs/results/2026-12-10_s1_
   text; held-out data file -> metadata only; unknown run -> 404); component tests (every numeric cell in the results
   table is inside a source link; split tabs never mix runs); `curl` of each page after `docker compose up`.
 - Not in S2: charts (incident timeline is S3), search across projects, auth (the stack binds to 127.0.0.1 only).
+
+### S3 embeddings (CPU) + incident explorer (pre-approved under D5; inside the design)
+- **Embedding model**: `BAAI/bge-small-en-v1.5` (384-d) via fastembed (ONNX Runtime, CPU only, no GPU, no
+  Ollama, no gpu_lock). Downloaded once into a docker volume (`models`); model name + fastembed version stored
+  with every vector. Runs only in the worker, under `nice -n 19`, flag `embeddings`.
+- **Chunks** (migration 0004: `chunk` with line range, heading, `tsv` full-text column + GIN index, `embedding
+  vector(384)` + HNSW cosine index): results / docs markdown split at headings into <= ~1400-char pieces (about
+  350 tokens; a char budget, not a tokenizer count) with 2 overlap lines; ONE chunk per incident record (symptom +
+  root cause + robot/env, line = its jsonl line); summary json + thresholds yaml as `key: value` line blocks. Files
+  inherited byte-identical from the parent project (humanoid2) are not chunked again. Other stored data files
+  (json/jsonl/txt/csv) are NOT chunked in S3 (S5 may add them after the dev set shows a need).
+- **Jobs**: `import_job.kind` = `import | embed`; an import of a project (when `embeddings` is on) enqueues an embed
+  job for it; `POST /api/embed {project?}`.
+- **Incident explorer** (flag `incident_explorer`):
+  - `GET /api/incidents?q=&project=&status=&from=&to=&include_inherited=` keyword search with Postgres full text
+    (`websearch_to_tsquery`, ranked), filters, paging;
+  - `GET /api/incidents/{id}`: full record, evidence, fix commits, source link to its jsonl line, inherited-from;
+  - `GET /api/incidents/{id}/similar?k=5`: cosine nearest neighbours across ALL projects (pgvector), inherited
+    copies excluded, scores shown;
+  - `GET /api/incidents/timeline`: counts per ISO week x project x root-cause status;
+  - `GET /api/incidents/groups`: groups from `python -m roboforge.embed groups` (average-linkage clustering on
+    cosine similarity of the incident vectors, NO LLM; threshold fixed in the command, groups of size >= 2 stored
+    with method + threshold). No labelled data exists to tune the threshold: it is reported as unvalidated, with
+    the group-size distribution and a by-hand look at groups.
+- **Pages**: `/incidents` search + filters + timeline chart (weekly counts stacked by project) + result list;
+  `/incidents/[id]` detail with source link, evidence, similar incidents (score), group.
+- **Exit check**: by-hand spot check of the top-3 similar incidents for 10 random incidents (my judgement, reported
+  as such, not a metric); embedding time and worker memory measured.

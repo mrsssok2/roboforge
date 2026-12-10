@@ -4,10 +4,12 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     ARRAY,
     BigInteger,
     Boolean,
+    Computed,
     Date,
     DateTime,
     Float,
@@ -19,8 +21,10 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+EMBED_DIM = 384  # BAAI/bge-small-en-v1.5
 
 
 class Base(DeclarativeBase):
@@ -144,6 +148,7 @@ class Incident(Base):
 class ImportJob(Base):
     __tablename__ = "import_job"
     id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(16), default="import", server_default="import")  # import | embed
     project: Mapped[str | None] = mapped_column(String(64))  # None = all projects
     force: Mapped[bool] = mapped_column(Boolean, default=False)
     status: Mapped[str] = mapped_column(String(16), default="queued", index=True)
@@ -154,3 +159,56 @@ class ImportJob(Base):
     worker: Mapped[str | None] = mapped_column(String(64))
     counts: Mapped[dict] = mapped_column(JSONB, default=dict)
     errors: Mapped[list] = mapped_column(JSONB, default=list)
+
+
+class Chunk(Base):
+    """A retrievable piece of a committed file (S3): line range, full-text column, CPU embedding."""
+
+    __tablename__ = "chunk"
+    __table_args__ = (
+        Index("ix_chunk_tsv", "tsv", postgresql_using="gin"),
+        Index(
+            "ix_chunk_embedding",
+            "embedding",
+            postgresql_using="hnsw",
+            postgresql_ops={"embedding": "vector_cosine_ops"},
+        ),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("project.id", ondelete="CASCADE"), index=True)
+    source_file_id: Mapped[int] = mapped_column(ForeignKey("source_file.id", ondelete="CASCADE"), index=True)
+    incident_id: Mapped[int | None] = mapped_column(ForeignKey("incident.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(16))  # md | incident | json | yaml
+    line_start: Mapped[int] = mapped_column(Integer)
+    line_end: Mapped[int] = mapped_column(Integer)
+    heading: Mapped[str | None] = mapped_column(Text)
+    text: Mapped[str] = mapped_column(Text)
+    tsv = mapped_column(
+        TSVECTOR, Computed("to_tsvector('english', coalesce(heading, '') || ' ' || text)", persisted=True)
+    )
+    embedding = mapped_column(Vector(EMBED_DIM), nullable=True)
+    model: Mapped[str | None] = mapped_column(String(128))
+
+
+class IncidentGroup(Base):
+    """Similar-incident group from clustering the incident vectors (no LLM). label stays NULL until S6."""
+
+    __tablename__ = "incident_group"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    method: Mapped[str] = mapped_column(String(64))
+    threshold: Mapped[float] = mapped_column(Float)
+    model: Mapped[str] = mapped_column(String(128))
+    size: Mapped[int] = mapped_column(Integer)
+    projects: Mapped[list[str]] = mapped_column(ARRAY(Text))
+    mean_similarity: Mapped[float] = mapped_column(Float)
+    label: Mapped[str | None] = mapped_column(Text)
+    created: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class IncidentGroupMember(Base):
+    __tablename__ = "incident_group_member"
+    group_id: Mapped[int] = mapped_column(ForeignKey("incident_group.id", ondelete="CASCADE"), primary_key=True)
+    incident_id: Mapped[int] = mapped_column(
+        ForeignKey("incident.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    score: Mapped[float] = mapped_column(Float)  # mean cosine similarity to the other members

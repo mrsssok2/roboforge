@@ -3,13 +3,15 @@
 from fastapi import FastAPI, Response
 from sqlalchemy import text
 
-from .api import dashboard, imports
+from .api import dashboard, imports, incidents
 from .db import get_engine
 from .flags import load_flags
 
 app = FastAPI(title="RoboForge", version="0.0.1", docs_url="/api/docs", openapi_url="/api/openapi.json")
 app.include_router(imports.router)
 app.include_router(dashboard.router)
+app.include_router(imports.embed_router)
+app.include_router(incidents.router)
 
 
 @app.get("/api/health")

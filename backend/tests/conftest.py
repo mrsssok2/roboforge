@@ -12,7 +12,9 @@ from sqlalchemy.orm import Session
 from roboforge import db, settings
 
 BACKEND = Path(__file__).resolve().parents[1]
-TABLES = "import_job, incident, threshold, result, run, source_file, project"
+TABLES = (
+    "incident_group_member, incident_group, chunk, import_job, incident, threshold, result, run, source_file, project"
+)
 
 
 @pytest.fixture(scope="session")
