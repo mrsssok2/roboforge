@@ -74,7 +74,7 @@ async function Detail({ params }: PageProps<"/incidents/[id]">) {
           <>
             <dt>group</dt>
             <dd>
-              <Link href={`/incidents/groups#g${d.group_id}`}>group {d.group_id}</Link>
+              <Link href={`/incidents/groups#g${d.group_id}`}>group {d.group_id}</Link> <span className="muted small">(similar-wording group, threshold unvalidated)</span>
             </dd>
           </>
         ) : null}

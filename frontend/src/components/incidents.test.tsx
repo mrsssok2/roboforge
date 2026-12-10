@@ -91,3 +91,11 @@ describe("IncidentTable", () => {
     expect(screen.getByText("0.81")).toBeTruthy();
   });
 });
+
+describe("GroupThreshold", () => {
+  it("always says the grouping threshold is unvalidated", async () => {
+    const { default: GroupThreshold } = await import("./GroupThreshold");
+    render(<GroupThreshold threshold={0.9} />);
+    expect(screen.getByText(/threshold 0\.90 \(unvalidated\)/)).toBeTruthy();
+  });
+});

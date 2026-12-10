@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
+import GroupThreshold from "@/components/GroupThreshold";
 import FeatureOffNotice from "@/components/FeatureOffNotice";
 import IncidentTable from "@/components/IncidentTable";
 import { apiGet, FeatureOff } from "@/lib/api";
@@ -19,7 +20,7 @@ async function Groups() {
   return (
     <>
       <p className="notice">
-        {g.groups.length} groups, {first.method}, threshold {first.threshold}, model {first.model}. {g.note}. Groups
+        {g.groups.length} groups, {first.method}, <GroupThreshold threshold={first.threshold} />, model {first.model}. {g.note}. Groups
         are unlabelled (LLM labels are S6).
       </p>
       {g.groups.map((grp) => (

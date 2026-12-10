@@ -350,7 +350,7 @@ Status: S0 done 2026-12-09; S1 + S2 + S3 + S4 done 2026-12-10 (docs/results/2026
     copies excluded, scores shown;
   - `GET /api/incidents/timeline`: counts per ISO week x project x root-cause status;
   - `GET /api/incidents/groups`: groups from `python -m roboforge.embed groups` (average-linkage clustering on
-    cosine similarity of the incident vectors, NO LLM; threshold fixed in the command, groups of size >= 2 stored
+    cosine similarity of the incident vectors, NO LLM; threshold fixed in the command (0.90, UNVALIDATED: kept by user decision 2026-12-10 and labelled "unvalidated" in UI + docs), groups of size >= 2 stored
     with method + threshold). No labelled data exists to tune the threshold: it is reported as unvalidated, with
     the group-size distribution and a by-hand look at groups.
 - **Pages**: `/incidents` search + filters + timeline chart (weekly counts stacked by project) + result list;
@@ -385,3 +385,8 @@ Adapters chosen from what the S1 import yields (DB survey 2026-12-10):
   projects (the What-if module imports nothing from `importer.gitreader`), flag gate.
 - **Exit check**: parity 100 % on every run an adapter claims (any failure -> rule fixed or run excluded with the
   reason, reported; incident record if it is a bug), one hand-checked What-if per adapter.
+
+### Decisions after S4 (user, 2026-12-10)
+- Incident grouping threshold 0.90: kept; labelled "unvalidated" in the UI (groups page, incident page) and docs.
+- What-if Lab: add A3 rules for the remaining humanoid result.json families AFTER S5 (not before), with the same
+  parity gate; each family labelled with how its rules were written.

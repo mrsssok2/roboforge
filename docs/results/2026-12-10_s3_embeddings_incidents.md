@@ -23,7 +23,7 @@ off during overnight run"; spoken-altitude parsing cases group together; white c
 4 / 10 have only loosely related neighbours (VLM landing veto, Nav2 abort, eval-timing bug, retarget test). The
 model matches wording and setting, not causes: the page says "similar wording, not a proven common cause".
 
-**Groups**: average-linkage on cosine, threshold 0.90, chosen just above the median nearest-neighbour similarity
+**Groups**: average-linkage on cosine, threshold 0.90 (UNVALIDATED; kept by user decision 2026-12-10, labelled "unvalidated" in the UI), chosen just above the median nearest-neighbour similarity
 (0.892; percentiles p5 0.828, p50 0.892, p95 0.944; median of all pairs 0.745) because bge-small similarities are
 compressed. NOT validated (no labelled data). Result: 48 groups covering 119 / 333 incidents, sizes 10, 8, 4, 4,
 3 x5, 2 x39; only 2 groups span two projects.

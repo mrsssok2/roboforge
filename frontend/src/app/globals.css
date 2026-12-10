@@ -110,3 +110,4 @@ pre.json { white-space: pre-wrap; font-size: 0.8rem; border: 1px solid var(--bor
 .threshold-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0.4rem 1rem; }
 .threshold-grid label { display: flex; flex-direction: column; font-size: 0.8rem; }
 .notice.bad { border-color: var(--bad); }
+.unvalidated { border-bottom: 1px dashed var(--muted); }
