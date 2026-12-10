@@ -69,12 +69,16 @@ Design, data model and stages: `docs/design.md`. Stage status: the "Stages" tabl
 - stack: `docker compose up -d` (needs `.env`, see `.env.example`); UI http://127.0.0.1:3000, API
   http://127.0.0.1:8000/api/health, OpenAPI http://127.0.0.1:8000/api/docs; stop: `docker compose down` (keeps the
   DB volume; never add `-v` without asking).
-- backend lint + tests: `docker build -q --target test -t roboforge-backend-test -f backend/Dockerfile .` then
-  `docker run --rm -u $(id -u):$(id -g) -v $PWD:/repo -v $HOME/projects:/projects:ro -e ROBOFORGE_PROJECTS_DIR=/projects
-  -e ROBOFORGE_CONFIG_DIR=/repo/config roboforge-backend-test sh -c 'git config --global --add safe.directory "*";
-  ruff check backend tests --config backend/pyproject.toml && python -m pytest'` (the projects mount is `:ro`).
-- DB test against the running stack: same image with `--network roboforge_default --env-file .env` and
-  `TEST_DATABASE_URL=postgresql+psycopg://$POSTGRES_USER:$POSTGRES_PASSWORD@db:5432/$POSTGRES_DB`.
+- backend lint + tests (needs the `db` service up; DB tests use a separate `roboforge_test` database):
+  `docker build -q --target test -t roboforge-backend-test -f backend/Dockerfile .` then
+  `docker run --rm -u $(id -u):$(id -g) --network roboforge_default --env-file .env -v $PWD:/repo
+  -v $HOME/projects:/projects:ro -e ROBOFORGE_PROJECTS_DIR=/projects -e PYTHONPATH=/repo/backend
+  -e ROBOFORGE_CONFIG_DIR=/repo/config -w /repo roboforge-backend-test sh -c 'git config --global --add safe.directory "*";
+  export TEST_DATABASE_URL="postgresql+psycopg://$POSTGRES_USER:$POSTGRES_PASSWORD@db:5432/$POSTGRES_DB";
+  ruff check backend tests --config backend/pyproject.toml && python -m pytest'`. `PYTHONPATH=/repo/backend` makes the
+  tests use the working tree, not the code copied into the image at build time.
+- import: `ROBOFORGE_FLAGS=importer docker compose up -d`, then `curl -X POST localhost:8000/api/import -d '{}'
+  -H 'content-type: application/json'`; provenance: `docker compose exec worker python -m roboforge.importer provenance`.
 - frontend: `docker run --rm -u $(id -u):$(id -g) -e HOME=/tmp -v $PWD/frontend:/w -w /w node:22-bookworm-slim sh -c
   'npm ci && npm run lint && npm run typecheck && npm test && npm run build'`.
 - Next.js 16.5 differs from older versions: read `frontend/node_modules/next/dist/docs/` before using a Next API.
