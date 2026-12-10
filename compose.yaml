@@ -1,5 +1,5 @@
 # RoboForge stack. Secrets come from .env (git-ignored; see .env.example). All ports bind to 127.0.0.1 only.
-# S1 adds: worker (importer, nice 19) and the read-only (:ro) project mounts.
+# The worker reads the five robot projects through read-only (:ro) mounts; nothing in this stack can write there.
 name: roboforge
 
 services:
@@ -44,6 +44,31 @@ services:
       retries: 12
       start_period: 10s
     mem_limit: 512m
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: api
+    command: ["nice", "-n", "19", "python", "-m", "roboforge.importer", "worker"]
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_USER: ${POSTGRES_USER:-roboforge}
+      POSTGRES_DB: ${POSTGRES_DB:-roboforge}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      ROBOFORGE_FLAGS: ${ROBOFORGE_FLAGS:-}
+      ROBOFORGE_PROJECTS_DIR: /projects
+    volumes:
+      - ${HOME}/projects/gurdy2:/projects/gurdy2:ro
+      - ${HOME}/projects/gurdy3:/projects/gurdy3:ro
+      - ${HOME}/projects/gurdy4:/projects/gurdy4:ro
+      - ${HOME}/projects/humanoid:/projects/humanoid:ro
+      - ${HOME}/projects/humanoid2:/projects/humanoid2:ro
+    depends_on:
+      api:
+        condition: service_healthy   # api runs the migrations first
+    mem_limit: 1g
     restart: unless-stopped
 
   web:
