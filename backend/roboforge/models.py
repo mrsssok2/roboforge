@@ -9,6 +9,7 @@ from sqlalchemy import (
     ARRAY,
     BigInteger,
     Boolean,
+    CheckConstraint,
     Computed,
     Date,
     DateTime,
@@ -212,3 +213,26 @@ class IncidentGroupMember(Base):
         ForeignKey("incident.id", ondelete="CASCADE"), primary_key=True, index=True
     )
     score: Mapped[float] = mapped_column(Float)  # mean cosine similarity to the other members
+
+
+WHATIF_LABEL = "WHAT-IF, not a result"
+
+
+class WhatifRun(Base):
+    """A stored What-if (design 9.4). Lives only in RoboForge's DB; the label is enforced by a CHECK constraint."""
+
+    __tablename__ = "whatif_run"
+    __table_args__ = (CheckConstraint(f"label = '{WHATIF_LABEL}'", name="ck_whatif_run_label"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    created: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    adapter: Mapped[str] = mapped_column(String(16))  # A1 | A3
+    # run ids change on re-import (delete + reinsert): keep the What-if, keep a snapshot of what it was run on
+    run_id: Mapped[int | None] = mapped_column(ForeignKey("run.id", ondelete="SET NULL"), index=True)
+    project: Mapped[str] = mapped_column(String(64))
+    path: Mapped[str] = mapped_column(Text)
+    commit: Mapped[str] = mapped_column(String(40))
+    family: Mapped[str | None] = mapped_column(String(64))
+    changed_thresholds: Mapped[dict] = mapped_column(JSONB)
+    parity_ok: Mapped[bool] = mapped_column(Boolean)
+    output: Mapped[dict] = mapped_column(JSONB)
+    label: Mapped[str] = mapped_column(Text, default=WHATIF_LABEL, server_default=WHATIF_LABEL)

@@ -13,7 +13,8 @@ from roboforge import db, settings
 
 BACKEND = Path(__file__).resolve().parents[1]
 TABLES = (
-    "incident_group_member, incident_group, chunk, import_job, incident, threshold, result, run, source_file, project"
+    "whatif_run, incident_group_member, incident_group, chunk, import_job, incident, threshold, result, run, "
+    "source_file, project"
 )
 
 

@@ -1,0 +1,48 @@
+# What-if Lab adapter A3 rules (design 9 + 14 S4). Each family: which value inside which check of a committed
+# humanoid* result.json is compared to which threshold of that run's own `thresholds` block.
+# Written from the comments of the family's committed *_thresholds.yaml. A rule is trusted only for runs where the
+# parity gate reproduces every original check AND the verdict with the original thresholds.
+# `fixed`: checks with no threshold involved (text/boolean outcomes): original verdict kept, listed explicitly.
+# Any check that is neither ruled nor fixed makes the run "not re-scorable". `sign`: direction-signed values.
+# Comparators at the exact boundary (<= vs <) cannot be told apart by parity unless a value sits on it.
+families:
+  legs1:                       # docs/legs_sway_thresholds.yaml
+    project: humanoid
+    path: docs/results/data/legs1/[^/]+/result\.json
+    fixed: [legs_in_joint_states, mode_camera, resume_mode]
+    rules:
+      - check: stand
+        conds: [{value: max_leg_rad, cmp: "<=", threshold: stand_max_leg_rad}]
+      - check: step_(left|right|forward|back)
+        conds:
+          - {value: hip_range_rad, cmp: ">=", threshold: step_min_hip_range_rad}
+          - {value: lifts, cmp: ">=", threshold: step_min_lifts}
+          - {value: swing_foot_vel_m_s, cmp: ">=", threshold: swing_dir_min_m_s,
+             sign: {step_right: -1, step_back: -1}}
+      - check: step_(left|right|forward|back)_back_to_stand
+        conds: [{value: max_leg_rad, cmp: "<=", threshold: stand_max_leg_rad}]
+      - check: stop_legs_hold
+        conds: [{value: max_leg_speed_rad_s, cmp: "<=", threshold: stop_leg_speed_rad_s}]
+      - check: sway_turn_left
+        conds: [{value: torso_x_y, cmp: ">=", threshold: sway_turn_min}]
+      - check: sway_lean_forward
+        conds: [{value: torso_z_x, cmp: ">=", threshold: sway_lean_min}]
+      - check: sway_left_hip_up
+        conds: [{value: left_minus_right_m, cmp: ">=", threshold: sway_roll_min_m}]
+      - check: sway_hold_on_pose_loss
+        conds: [{value: max_dev_rad, cmp: "<=", threshold: sway_hold_max_rad}]
+  teach1:                      # docs/teach_thresholds.yaml
+    project: humanoid
+    path: docs/results/data/teach1/[^/]+/(b_)?result\.json
+    fixed: [record_starts, listed, renamed, unsafe_refused, deleted]
+    rules:
+      - check: saved           # the saved clip length is only in the reply text: "Saved 'kick' (2.7 s; ..."
+        conds: [{value: "re:Saved '[^']+' \\(([0-9.]+) s", cmp: in, threshold: saved_duration_range_s}]
+      - check: played
+        conds:
+          - {value: left_knee_max, cmp: ">=", threshold: play_min_left_knee_rad}
+          - {value: base_dy, cmp: ">=", threshold: play_min_base_dy_m}
+      - check: stop_during_play
+        conds:
+          - {value: text_to_motion_s, cmp: "<=", threshold: play_start_timeout_s}
+          - {value: max_leg_speed_after, cmp: "<=", threshold: stop_play_speed_rad_s}
