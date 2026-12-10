@@ -31,16 +31,35 @@ def _strip_links(text: str) -> str:
     return LINK.sub(lambda m: m.group(0).split("](")[0].lstrip("["), text)
 
 
+_SPLIT = r"(DEV|held[-_ ]?out|practice)"
+# a preamble line counts only when it SCOPES the document's numbers to a split; a mere mention does not
+# ("a blind policy", "held by rl_dev_run", "none comes from the practice set", "the held-out suite is untouched")
+SCOPE = [
+    re.compile(rf"\b{_SPLIT}\s+only\b", re.I),
+    re.compile(
+        rf"\b(?:all|every|the)\s+(?:numbers|results|scores|runs|episodes)\b[^.;]{{0,40}}?\bon the\s+{_SPLIT}\b", re.I
+    ),
+    re.compile(rf"\bthe\s+{_SPLIT}\s+(?:suite|set|split|episodes|runs?|session)\s+below\b", re.I),
+]
+_MARKUP = re.compile(r"[*_`]+")
+
+
+def _norm_split(word: str) -> str:
+    w = word.lower()
+    return "dev" if w == "dev" else "practice" if w == "practice" else "heldout"
+
+
 def preamble_split(text: str) -> tuple[str, int, str] | None:
-    """(split, line, statement) from the lines before the first `##` heading (the H1 title line excluded)."""
+    """(split, line, statement): a line before the first `##` heading that scopes the document to ONE split."""
     for i, line in enumerate(text.splitlines(), 1):
         if line.startswith("## "):
             return None
         if line.startswith("# ") or not line.strip():
             continue
-        s = split_of_statement(_strip_links(line))
-        if s and s != "mixed":
-            return s, i, line.strip()
+        plain = " ".join(_MARKUP.sub(" ", _strip_links(line)).split())
+        found = {_norm_split(m.group(1)) for rx in SCOPE for m in rx.finditer(plain)}
+        if len(found) == 1:
+            return found.pop(), i, line.strip()
     return None
 
 

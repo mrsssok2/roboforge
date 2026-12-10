@@ -27,11 +27,21 @@ def split_of(text: str) -> str | None:
     return None
 
 
+# statements use WORDS only: `vln_dev_run.sh` is an identifier, "a blind policy" is not a held-out set
+_STATEMENT = (
+    ("heldout", re.compile(r"(?<![\w/.-])held[- ]?out(?![\w/.])|\bblind\s+(?:suite|set|test|run|session|eval)", re.I)),
+    ("practice", re.compile(r"(?<![\w/.-])practice(?![\w/.])|\bnot judged\b", re.I)),
+    ("dev", re.compile(r"(?<![\w/.-])dev(?![\w/.-])", re.I)),
+)
+
+
 def split_of_statement(text: str) -> str | None:
-    """Like split_of, but negated mentions ("not held-out", "held-out set ... not run") do not count."""
+    """Split stated in prose: word forms only, and negated mentions ("not held-out", "held-out set ... not run")
+    do not count."""
     for rx in NEGATED:
         text = rx.sub(" ", text)
-    return split_of(text)
+    hits = [name for name, rx in _STATEMENT if rx.search(text)]
+    return None if not hits else hits[0] if len(hits) == 1 else "mixed"
 
 
 def _word(text: str, split: str) -> str:

@@ -77,3 +77,31 @@ def test_link_refs_from_rows_and_headings():
     assert refs["docs/results/data/legs1/gazebo/result.json"][0].split is None  # linked, no split stated
     assert refs["docs/results/both.json"][0].split == "mixed"
     assert "docs/results/unlinked.json" not in refs
+
+
+def test_preamble_needs_an_explicit_scope_statement():
+    """Real false positives seen on the five projects (2026-12-10): mentions are not statements about the run."""
+    for line in (
+        "Question: can a blind RL policy keep walking when one leg dies?",
+        "none comes from the practice set or the B6 set (checked by grep).",
+        "- **Waiting for the lock.** the lock was held by `gurdy4:rl_dev_run` for 27 min",
+        "These fixes are NOT yet evaluated: the held-out suite is untouched",
+        "**`ood_v1` stays held out**: no sentence of it is in the v2 training data",
+        "> backing up to an object is no longer blind; a held",
+        "fetch DEV 42/42, brain 1628 passed",
+        "**Recommendation: keep `a` as the default. `b` does not beat it on any held-out measure**",
+    ):
+        assert preamble_split(f"# T\n\n{line}\n## next\n") is None, line
+    for line, split in (
+        ("All numbers below are on the **held-out test split** (314 images, 487 boxes).", "heldout"),
+        ("numbers in summary.json. DEV only; no held-out.", "dev"),
+        ("real arm, no LLM.** The DEV suite below was written by the assistant and is **not held-out**.", "dev"),
+    ):
+        assert preamble_split(f"# T\n\n{line}\n## next\n")[0] == split, line
+
+
+def test_statement_ignores_identifiers_and_blind_adjectives():
+    assert split_of_statement("ran `scripts/vln_dev_run.sh` twice") is None
+    assert split_of_statement("a blind RL policy (proprioception only)") is None
+    assert split_of_statement("replayed on the blind suite") == "heldout"
+    assert split_of_statement("RL (MuJoCo / MJX), DEV") == "dev"
