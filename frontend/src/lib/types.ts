@@ -124,3 +124,53 @@ export type IncidentGroup = {
   members: IncidentBrief[];
 };
 export type GroupList = { groups: IncidentGroup[]; note: string };
+
+export const WHATIF_LABEL = "WHAT-IF, not a result";
+export type WhatifCond = {
+  value_path: string;
+  value: unknown;
+  cmp: string;
+  threshold: string;
+  original_threshold: unknown;
+  whatif_threshold: unknown;
+  original_ok: boolean | null;
+  whatif_ok: boolean | null;
+};
+export type WhatifItem = {
+  key: string;
+  name?: string;
+  status: "rescored" | "fixed" | "not_rescorable";
+  original: boolean | null;
+  rescored: boolean | null;
+  flipped: boolean;
+  conds: WhatifCond[];
+  note?: string;
+  source?: SourceRef;
+};
+export type WhatifOutput = {
+  label: typeof WHATIF_LABEL;
+  id?: number;
+  adapter: "A1" | "A3";
+  family: string | null;
+  parity: { ok: boolean; failures: { item: string; reason: string }[] };
+  verdict: { original: string | null; rescored: string | null; note?: string };
+  thresholds: Record<string, { original: unknown; whatif: unknown; used: boolean }>;
+  changed: Record<string, { original: unknown; whatif: unknown }>;
+  unused_thresholds: string[];
+  items: WhatifItem[];
+  run: { id: number; title: string | null; split: string };
+  source: SourceRef;
+};
+export type WhatifRunRow = {
+  run_id: number;
+  project: string;
+  path: string;
+  title: string | null;
+  split: string;
+  family: string | null;
+  verdict: string | null;
+  parity_ok: boolean;
+  parity_failures: { item: string; reason: string }[];
+  items: number;
+  rescorable: number;
+};

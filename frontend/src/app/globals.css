@@ -97,3 +97,16 @@ pre.source .ln { display: inline-block; width: 4.5em; padding-right: 1em; text-a
 dl.facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; }
 dl.facts dt { color: var(--muted); }
 pre.json { white-space: pre-wrap; font-size: 0.8rem; border: 1px solid var(--border); padding: 0.5rem; }
+
+/* S4 What-if Lab: the label is loud on purpose */
+.whatif-banner {
+  margin: 0.75rem 0; padding: 0.6rem 0.8rem; border: 2px solid var(--bad); border-radius: 6px;
+  background: color-mix(in srgb, var(--bad) 12%, var(--bg));
+}
+.whatif-banner strong { color: var(--bad); text-transform: uppercase; letter-spacing: 0.02em; }
+.whatif-items caption { text-align: left; font-size: 0.8rem; color: var(--muted); }
+.whatif-items tr.flipped { background: color-mix(in srgb, var(--bad) 8%, var(--bg)); }
+.badge.flip { border-color: var(--bad); }
+.threshold-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0.4rem 1rem; }
+.threshold-grid label { display: flex; flex-direction: column; font-size: 0.8rem; }
+.notice.bad { border-color: var(--bad); }
