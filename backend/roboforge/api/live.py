@@ -20,6 +20,12 @@ DB = Annotated[Session, Depends(get_session)]
 activity_router = APIRouter(prefix="/api", tags=["live"], dependencies=[Depends(require_flag("activity_feed"))])
 overview_router = APIRouter(prefix="/api", tags=["live"], dependencies=[Depends(require_flag("dashboard_charts"))])
 VERDICT = re.compile(r"(\d+)\s*/\s*(\d+)\s*PASS", re.I)
+_VERDICT_TAIL = re.compile(r"[:\s]*\**\s*\d+\s*/\s*\d+\s*PASS.*$", re.I | re.S)
+
+
+def set_label(heading: str) -> str:
+    """'Held-out v3 (box ...): **2 / 3 PASS** (`results/...`)' -> 'Held-out v3 (box ...)' (markdown removed)."""
+    return _VERDICT_TAIL.sub("", heading).replace("**", "").replace("`", "").strip()
 
 
 def _plural(n: int, word: str) -> str:
@@ -27,7 +33,9 @@ def _plural(n: int, word: str) -> str:
 
 
 def _text(project: str, c: dict) -> str:
-    d = c.get("delta") or {}
+    if "delta" not in c:  # imported before deltas were recorded: say so, never claim "no change"
+        return f"{project}: imported (change vs the previous import not recorded for this older job)"
+    d = c["delta"]
     parts = [
         _plural(d[k], w)
         for k, w in (("results", "result"), ("incidents", "incident"), ("runs", "run"))
@@ -133,6 +141,9 @@ def overview(s: DB) -> dict:
         .group_by(week_i, Project.name)
         .order_by(week_i)
     ).all()
+    incidents_undated = s.scalar(
+        select(func.count()).select_from(Incident).where(Incident.date.is_(None), Incident.inherited_from_id.is_(None))
+    )
     verdicts = []
     rows = s.execute(
         select(Result, Run, Project, SourceFile)
@@ -146,13 +157,13 @@ def overview(s: DB) -> dict:
         m = VERDICT.search(r.quote or "")
         if not m:
             continue
-        heading = (r.context or "").split(" > ")[-1]
+        label = set_label((r.context or "").split(" > ")[-1])
         verdicts.append(
             {
                 "project": p.name,
                 "run_id": run.id,
                 "date": run.date,
-                "set": heading[:80] or run.title,
+                "set": label[:80] or run.title,
                 "passed": int(m.group(1)),
                 "total": int(m.group(2)),
                 "source": source_ref(p.name, sf, r.line),
@@ -170,6 +181,7 @@ def overview(s: DB) -> dict:
         },
         "results_per_week": [{"week": w.date().isoformat(), "project": p, "count": n} for w, p, n in rpw],
         "results_undated": undated,
+        "incidents_undated": incidents_undated,
         "incidents_per_week": [{"week": w.date().isoformat(), "project": p, "count": n} for w, p, n in ipw],
         "heldout_verdicts": verdicts,
         "heldout_note": "held-out headline verdicts written as 'a / b PASS' in a held-out section; projects without "

@@ -93,7 +93,7 @@ async function Overview() {
         <>
           <SummaryCards cards={ov.cards} />
           <div className="grid-2">
-            <IncidentTimeline buckets={ov.incidents_per_week} undated={0} />
+            <IncidentTimeline buckets={ov.incidents_per_week} undated={ov.incidents_undated} />
             <IncidentTimeline
               buckets={ov.results_per_week}
               undated={ov.results_undated}

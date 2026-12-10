@@ -55,7 +55,7 @@ function fmtWeek(iso: string) {
 
 const W = 760;
 const H = 240;
-const M = { top: 12, right: 8, bottom: 28, left: 36 };
+const M = { top: 12, right: 8, bottom: 32, left: 48 };
 const GAP = 2; // surface gap between stacked segments and adjacent columns
 const R = 4; // rounded data end (top of the stack only)
 
@@ -107,7 +107,7 @@ export default function IncidentTimeline({
             <g key={t} aria-hidden>
               <line x1={M.left} x2={W - M.right} y1={y(t)} y2={y(t)} className="grid" />
               <text x={M.left - 6} y={y(t) + 4} textAnchor="end" className="tick">
-                {top >= 10_000 ? `${t / 1000}K` : t.toLocaleString("en-US")}
+                {top >= 10_000 && t > 0 ? `${t / 1000}K` : t.toLocaleString("en-US")}
               </text>
             </g>
           ))}

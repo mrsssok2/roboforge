@@ -87,10 +87,32 @@ def test_activity_status_overview(session, cfg, flags_on):
     [v] = ov["heldout_verdicts"]
     assert (v["project"], v["passed"], v["total"]) == ("gurdy4", 2, 3) and v["source"]["line"] == 3
     assert sum(b["count"] for b in ov["results_per_week"]) + ov["results_undated"] == 5
-    assert ov["incidents_per_week"][0]["count"] == 1
+    assert ov["incidents_per_week"][0]["count"] == 1 and ov["incidents_undated"] == 0
 
 
 def test_flags_off(session, cfg):
     c = TestClient(app)
     for url in ("/api/activity", "/api/status", "/api/overview"):
         assert c.get(url).status_code == 409, url
+
+
+def test_set_label_strips_verdict_and_markdown():
+    from roboforge.api.live import set_label
+
+    assert set_label("Held-out v3 (box (-1.7, -0.8), home (0.9, -0.6)): **2 / 3 PASS**") == (
+        "Held-out v3 (box (-1.7, -0.8), home (0.9, -0.6))"
+    )
+    assert set_label("Held-out claw v2: **3 / 3 PASS** (CLAUDE.md rule 1)") == "Held-out claw v2"
+    assert set_label("Held-out v6 x3 (box (2.0, 1.8)): **3/3 PASS**") == "Held-out v6 x3 (box (2.0, 1.8))"
+
+
+def test_activity_text_without_delta_does_not_claim_no_change():
+    from roboforge.api.live import _text
+
+    assert "not recorded" in _text("gurdy3", {"commit": "abc"})
+    assert _text("gurdy4", {"delta": {"results": 0, "incidents": 0, "runs": 0}, "previous_commit": "a"}) == (
+        "gurdy4: no change in results, incidents or runs"
+    )
+    assert _text("g", {"delta": {"results": 3, "incidents": 1, "runs": 0}, "previous_commit": "a"}) == (
+        "g: 3 new results, 1 new incident"
+    )

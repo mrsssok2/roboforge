@@ -198,6 +198,7 @@ export type Overview = {
   cards: Cards;
   results_per_week: WeekCount[];
   results_undated: number;
+  incidents_undated: number;
   incidents_per_week: WeekCount[];
   heldout_verdicts: HeldoutVerdict[];
   heldout_note: string;
