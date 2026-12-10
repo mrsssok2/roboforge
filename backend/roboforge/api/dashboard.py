@@ -14,7 +14,7 @@ from .deps import get_session, require_flag
 
 router = APIRouter(prefix="/api", tags=["dashboard"], dependencies=[Depends(require_flag("dashboard"))])
 DB = Annotated[Session, Depends(get_session)]
-SPLITS = ("dev", "heldout", "practice", "mixed", "unknown")
+SPLITS = ("dev", "heldout", "test_split", "practice", "mixed", "unknown")
 REASONS = {
     "heldout_data": "held-out data folder: listed by path + size only, contents never read (decision D1)",
     "listed": "listed only (log / output file or larger than 2 MB): contents not imported",

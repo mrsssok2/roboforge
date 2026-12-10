@@ -14,6 +14,8 @@
   --bad: #ff7b72;
   --tag-heldout-bg: #2d2550;
   --tag-heldout-fg: #cfc6ff;
+  --tag-test_split-bg: #0b3029;
+  --tag-test_split-fg: #8fe0c9;
   --tag-dev-bg: #0f2a44;
   --tag-dev-fg: #9dc8f7;
   --tag-practice-bg: #3b2b07;
@@ -105,6 +107,7 @@ table.incidents td:nth-child(4) { min-width: 18rem; }
 /* split tags: colour + the split word in text (never colour alone) */
 .tag { display: inline-block; padding: 0.05rem 0.5rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; white-space: nowrap; border: 1px solid transparent; }
 .tag-heldout { background: var(--tag-heldout-bg); color: var(--tag-heldout-fg); border-color: #9887ef; }
+.tag-test_split { background: var(--tag-test_split-bg); color: var(--tag-test_split-fg); border-color: #00a888; }
 .tag-dev { background: var(--tag-dev-bg); color: var(--tag-dev-fg); border-color: #338ced; }
 .tag-practice { background: var(--tag-practice-bg); color: var(--tag-practice-fg); border-color: #d28e05; }
 .tag-mixed { background: var(--tag-mixed-bg); color: var(--tag-mixed-fg); border-color: #e24d8b; }

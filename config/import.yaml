@@ -1,7 +1,7 @@
 # Importer configuration (design sections 3.1-3.3). Data only until S1. Read COMMITTED content of the default branch
 # only (decision D2), via GitReader (allowlisted git subcommands, GIT_OPTIONAL_LOCKS=0); repos mounted :ro in Docker.
 projects:
-  gurdy2:    {path: ~/projects/gurdy2,    branch: main}
+  gurdy2:    {path: ~/projects/gurdy2,    branch: main, dataset_test_split: true}   # user decision 2026-12-10
   gurdy3:    {path: ~/projects/gurdy3,    branch: main}
   gurdy4:    {path: ~/projects/gurdy4,    branch: master}
   humanoid:  {path: ~/projects/humanoid,  branch: master}

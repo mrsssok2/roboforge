@@ -30,7 +30,8 @@ export default function SummaryCards({ cards }: { cards: Cards }) {
         </div>
         <div className="value">{n(s.dev)}</div>
         <div className="sub">
-          practice {n(s.practice)} · mixed {n(s.mixed)} · unknown {n(s.unknown)}
+          test split (dataset) {n(s.test_split)} · practice {n(s.practice)} · mixed {n(s.mixed)} · unknown{" "}
+          {n(s.unknown)}
         </div>
       </div>
     </div>

@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from ..flags import is_on, load_flags
 from ..models import Incident, Project, Result, Run, SourceFile, Threshold
 from .config import ImportConfig, PathClass, ProjectCfg
+from .dataset_split import TOOLTIP, decide_test_split, heldout_only_from_test_wording, rows_saying_test
 from .gitreader import GitReader
 from .parsers.incidents import parse_incidents
 from .parsers.markdown import parse_results_md
@@ -175,6 +176,8 @@ def import_project(session: Session, cfg: ImportConfig, pcfg: ProjectCfg, force:
     session.flush()
     if is_on("split_refs", load_flags()):
         project.counts = {**project.counts, "split_refs": apply_split_refs(session, project.id)}
+    if pcfg.dataset_test_split and is_on("dataset_test_split", load_flags()):
+        project.counts = {**project.counts, "dataset_test_split": apply_dataset_test_split(session, project.id)}
     link_forks(session, cfg, pcfg.name)
     after = _totals(session, project.id)
     project.counts = {
@@ -352,6 +355,50 @@ def apply_split_refs(session: Session, project_id: int) -> dict:
         else:
             run.split_reason = no_split_reason(rs)[:1000]
             out["linked_no_split"] += 1
+    session.flush()
+    return dict(out)
+
+
+def _relabel(session: Session, run: Run, split: str, source: str, reason: str) -> None:
+    """Replace a run's split; its results that carried the old run split (or none) follow it."""
+    old = run.split
+    run.split, run.split_source, run.split_reason = split, source, reason[:1000]
+    session.execute(
+        update(Result).where(Result.run_id == run.id, Result.split.in_({old, "unknown"})).values(split=split)
+    )
+
+
+def apply_dataset_test_split(session: Session, project_id: int) -> dict:
+    """Flag `dataset_test_split` + project option: explicit 'test split / test set' statements -> split test_split;
+    held-out labels that rest only on test-set wording are withdrawn (test_split.py)."""
+    runs = list(session.scalars(select(Run).where(Run.project_id == project_id)))
+    files = {
+        sf.id: sf
+        for sf in session.scalars(
+            select(SourceFile).where(SourceFile.project_id == project_id, SourceFile.text.is_not(None))
+        )
+    }
+    docs = {sf.path: sf.text for sf in files.values() if sf.path.endswith(".md")}
+    rows = rows_saying_test(docs, {r.name for r in runs})
+    out: Counter = Counter()
+    for run in runs:
+        sf = files.get(run.source_file_id)
+        text = sf.text if sf is not None and sf.path.endswith(".md") else None
+        if d := decide_test_split(text, rows.get(run.name, [])):
+            _relabel(session, run, "test_split", d[0], f"{d[1]} ({TOOLTIP})")
+            out[d[0]] += 1
+        elif run.split == "heldout" and run.split_source == "heading" and text:
+            if h := heldout_only_from_test_wording(text):
+                _relabel(
+                    session,
+                    run,
+                    "unknown",
+                    "none",
+                    f"the only held-out wording is the heading '{h[:120]}', which speaks of the dataset test set; "
+                    "in this project a test set is not held-out (user decision 2026-12-10) and no other statement "
+                    "gives the split",
+                )
+                out["withdrawn"] += 1
     session.flush()
     return dict(out)
 

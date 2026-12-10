@@ -58,7 +58,7 @@ def write_report(s: Session, prov: dict, out: str, extra: str | None = None) -> 
             f"{runs} | {res} | {chk} | {thr} | {perr} |"
         )
     L.append("\n## Runs by split\n")
-    splits = ["dev", "heldout", "practice", "mixed", "unknown"]
+    splits = ["dev", "heldout", "test_split", "practice", "mixed", "unknown"]
     L.append("| project | " + " | ".join(splits) + " |")
     L.append("|---|" + "---|" * len(splits))
     for p in projects:

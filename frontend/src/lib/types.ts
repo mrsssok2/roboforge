@@ -1,11 +1,24 @@
-export const SPLITS = ["dev", "heldout", "practice", "mixed", "unknown"] as const;
+export const SPLITS = ["dev", "heldout", "test_split", "practice", "mixed", "unknown"] as const;
 export type Split = (typeof SPLITS)[number];
 export const SPLIT_LABEL: Record<Split, string> = {
   dev: "Dev",
   heldout: "Held-out",
+  test_split: "Test split (dataset)",
   practice: "Practice (not judged)",
   mixed: "Mixed",
   unknown: "Unknown",
+};
+
+/** Tooltip of each split tag (the run's own reason, when known, is shown instead). */
+export const SPLIT_HELP: Record<Split, string> = {
+  dev: "development set: used while building and tuning",
+  heldout: "held-out: committed before the run and never tuned on",
+  test_split:
+    "dataset test split (train / val / test) as written in the committed doc; not a held-out set: this project " +
+    "predates the rule 'held-out = committed before the run, never tuned on'",
+  practice: "practice run: not judged",
+  mixed: "the document has sections of several splits",
+  unknown: "no split stated in the committed files",
 };
 
 export type SourceRef = { project: string; path: string; line: number | null; commit: string; url: string };

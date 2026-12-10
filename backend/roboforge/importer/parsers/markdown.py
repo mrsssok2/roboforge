@@ -9,6 +9,31 @@ from .numbers import clean_cell, first_number, numbers_in_cell
 from .split import run_split, split_of
 
 HEADING = re.compile(r"^(#{1,6})\s+(.*)$")
+FENCE = re.compile(r"^\s{0,3}(```|~~~)")
+
+
+def fenced_mask(lines: list[str]) -> list[bool]:
+    """True for lines inside (or opening/closing) a fenced code block: a `# comment` there is not a heading."""
+    out, inside = [], False
+    for ln in lines:
+        if FENCE.match(ln):
+            out.append(True)
+            inside = not inside
+        else:
+            out.append(inside)
+    return out
+
+
+def headings_of(text: str) -> list[tuple[int, str]]:
+    """(line number, heading text) of real markdown headings (fenced code skipped)."""
+    lines = text.splitlines()
+    return [
+        (i, h.group(2).strip())
+        for i, (ln, f) in enumerate(zip(lines, fenced_mask(lines), strict=True), 1)
+        if not f and (h := HEADING.match(ln))
+    ]
+
+
 SEP_ROW = re.compile(r"^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$")
 VERDICT = re.compile(r"\*\*\s*(?:(\d+)\s*/\s*(\d+)\s*)?(PASS|FAIL|PASSED|FAILED)\b[^*]*\*\*")
 YES = {"yes", "ok", "pass", "true", "✓", "y"}
@@ -43,7 +68,8 @@ def infer_comparator(v: float, t: float, ok: bool | None) -> str | None:
 
 def parse_results_md(text: str, filename: str, max_results: int = 2000) -> ParsedRun:
     lines = text.splitlines()
-    title = next((HEADING.match(ln).group(2).strip() for ln in lines if HEADING.match(ln)), filename)
+    fenced = fenced_mask(lines)
+    title = next((h for _, h in headings_of(text)), filename)
     run = ParsedRun(name=filename, split="unknown", title=title)
     headings: list[tuple[int, str]] = []  # stack of (level, text)
     section_split: str | None = None
@@ -55,7 +81,7 @@ def parse_results_md(text: str, filename: str, max_results: int = 2000) -> Parse
 
     while i < len(lines):
         ln = lines[i]
-        h = HEADING.match(ln)
+        h = None if fenced[i] else HEADING.match(ln)
         if h:
             level, htext = len(h.group(1)), h.group(2).strip()
             headings = [x for x in headings if x[0] < level] + [(level, htext)]

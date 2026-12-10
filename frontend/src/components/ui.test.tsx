@@ -4,7 +4,9 @@ import { describe, expect, it, vi } from "vitest";
 import ActivityFeed from "./ActivityFeed";
 import HeldoutBars from "./HeldoutBars";
 import ImportProgress from "./ImportProgress";
-import Sidebar from "./Sidebar";
+import { ActiveNav } from "./Nav";
+import LastUpdated from "./LastUpdated";
+import { chartWidth } from "./IncidentTimeline";
 import SplitTag from "./SplitTag";
 import SummaryCards from "./SummaryCards";
 import { timeAgo } from "@/lib/time";
@@ -26,7 +28,7 @@ describe("timeAgo", () => {
 
 describe("Sidebar", () => {
   it("highlights the section of the current page and marks Ask as not built", () => {
-    render(<Sidebar />);
+    render(<ActiveNav />);
     const nav = screen.getByRole("navigation", { name: "main" });
     expect(
       within(nav)
@@ -52,6 +54,51 @@ describe("SplitTag", () => {
   });
 });
 
+describe("SplitTag test split (dataset)", () => {
+  it("has its own colour class, its own word and a tooltip that says it is not held-out", () => {
+    render(<SplitTag split="test_split" />);
+    const t = screen.getByText("Test split (dataset)");
+    expect(t.className).toContain("tag-test_split");
+    expect(t.getAttribute("title")).toMatch(/not a held-out set/);
+    expect(t.getAttribute("title")).toMatch(/committed before the run/);
+  });
+  it("renders an unexpected split value as text with the unknown style", () => {
+    render(<SplitTag split="weird" />);
+    expect(screen.getByText("weird").className).toContain("tag-unknown");
+  });
+});
+
+describe("LastUpdated", () => {
+  it("renders from the server-provided status at once, without waiting for a browser request", () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    render(
+      <LastUpdated
+        initial={{
+          now: "2026-12-10T12:00:00Z",
+          last_update: "2026-12-10T11:53:00Z",
+          auto_import: true,
+          auto_import_every_s: 300,
+          queued: 0,
+          running: null,
+          projects: [],
+        }}
+      />,
+    );
+    expect(screen.getByText(/last updated 7 min ago/)).toBeTruthy();
+    expect(fetchSpy).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("chart width", () => {
+  it("uses the narrow layout below 560 px so axis labels stay readable on phones", () => {
+    expect(chartWidth(340)).toBe(400);
+    expect(chartWidth(900)).toBe(760);
+    expect(chartWidth(0)).toBe(760); // not measured yet (server render)
+  });
+});
+
 describe("SummaryCards", () => {
   it("shows the counts as written", () => {
     render(
@@ -61,7 +108,7 @@ describe("SummaryCards", () => {
           incidents_own: 333,
           runs: 491,
           projects: 5,
-          runs_by_split: { heldout: 69, dev: 39, unknown: 353, mixed: 13, practice: 0 },
+          runs_by_split: { heldout: 69, dev: 39, unknown: 353, mixed: 13, practice: 0, test_split: 6 },
         }}
       />,
     );
@@ -69,6 +116,7 @@ describe("SummaryCards", () => {
     expect(screen.getByText("333")).toBeTruthy();
     expect(screen.getByText("69")).toBeTruthy();
     expect(screen.getByText("39")).toBeTruthy();
+    expect(screen.getByText(/test split \(dataset\) 6/)).toBeTruthy();
   });
 });
 

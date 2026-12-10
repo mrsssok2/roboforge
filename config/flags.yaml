@@ -15,3 +15,4 @@ split_refs: false            # split from committed statements: run preamble, li
 auto_import: false           # worker polls each project's default branch every 5 min; imports only changed projects
 activity_feed: false         # home activity feed, live import progress, "last updated" (read-only views of import jobs)
 dashboard_charts: false      # summary cards + charts (incidents/week, results over time, held-out pass rates)
+dataset_test_split: false    # 'test split / test set' -> split test_split (projects with dataset_test_split), never held-out

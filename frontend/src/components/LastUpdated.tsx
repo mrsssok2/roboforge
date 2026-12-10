@@ -5,29 +5,27 @@ import { useEffect, useState } from "react";
 import { timeAgo } from "@/lib/time";
 import type { Status } from "@/lib/types";
 
-/** "last updated X min ago" from /api/status (flag activity_feed); renders nothing when the flag is off. */
-export default function LastUpdated() {
-  const [st, setSt] = useState<Status | null>(null);
-  const [now, setNow] = useState<Date | null>(null);
+/** "last updated X min ago". First render uses the server's status and the server's `now` (same words on server and
+ *  client, no hydration mismatch); then refreshes /api/status every 30 s. */
+export default function LastUpdated({ initial }: { initial: Status }) {
+  const [st, setSt] = useState<Status>(initial);
+  const [now, setNow] = useState<Date>(() => new Date(initial.now));
   useEffect(() => {
     let alive = true;
-    const load = async () => {
+    const t = setInterval(async () => {
       try {
         const r = await fetch("/api/status", { cache: "no-store" });
-        if (alive) setSt(r.ok ? ((await r.json()) as Status) : null);
+        if (r.ok && alive) setSt((await r.json()) as Status);
       } catch {
-        if (alive) setSt(null);
+        // keep the last value; the time below still advances
       }
       if (alive) setNow(new Date());
-    };
-    load();
-    const t = setInterval(load, 30_000);
+    }, 30_000);
     return () => {
       alive = false;
       clearInterval(t);
     };
   }, []);
-  if (!st || !now) return null;
   return (
     <div className="last-updated" title={st.last_update ?? undefined}>
       {st.running ? <span className="live-dot" aria-hidden /> : null}

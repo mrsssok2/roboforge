@@ -12,6 +12,7 @@ import posixpath
 import re
 from dataclasses import dataclass
 
+from .parsers.markdown import fenced_mask
 from .parsers.split import split_of_statement
 
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
@@ -51,7 +52,10 @@ def _norm_split(word: str) -> str:
 
 def preamble_split(text: str) -> tuple[str, int, str] | None:
     """(split, line, statement): a line before the first `##` heading that scopes the document to ONE split."""
-    for i, line in enumerate(text.splitlines(), 1):
+    lines = text.splitlines()
+    for i, (line, fenced) in enumerate(zip(lines, fenced_mask(lines), strict=True), 1):
+        if fenced:
+            continue
         if line.startswith("## "):
             return None
         if line.startswith("# ") or not line.strip():
@@ -84,8 +88,9 @@ def link_refs(docs: dict[str, str], targets: set[str]) -> dict[str, list[Ref]]:
     refs: dict[str, list[Ref]] = {}
     for doc, text in docs.items():
         stack: list[tuple[int, str]] = []
-        for i, line in enumerate(text.splitlines(), 1):
-            m = HEADING.match(line)
+        lines = text.splitlines()
+        for i, (line, fenced) in enumerate(zip(lines, fenced_mask(lines), strict=True), 1):
+            m = None if fenced else HEADING.match(line)
             if m:
                 level = len(m.group(1))
                 stack = [h for h in stack if h[0] < level] + [(level, m.group(2).strip())]

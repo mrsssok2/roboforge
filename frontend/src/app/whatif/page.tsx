@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import FeatureOffNotice from "@/components/FeatureOffNotice";
+import SplitTag from "@/components/SplitTag";
 import WhatifBanner from "@/components/WhatifBanner";
 import { apiGet, FeatureOff } from "@/lib/api";
 import type { WhatifRunRow } from "@/lib/types";
@@ -55,7 +56,9 @@ async function Lists() {
                         {r.family ? ` · ${r.family}` : ""}
                       </div>
                     </td>
-                    <td>{r.split}</td>
+                    <td>
+                      <SplitTag split={r.split} />
+                    </td>
                     <td>{r.verdict ?? "–"}</td>
                     <td>
                       {r.parity_ok ? "ok" : `refused: ${r.parity_failures[0]?.item} (${r.parity_failures[0]?.reason})`}

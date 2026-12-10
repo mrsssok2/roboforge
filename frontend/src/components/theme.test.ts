@@ -25,7 +25,7 @@ describe("dark theme contrast (WCAG >= 4.5:1 for text)", () => {
       it(`${fg} on ${bg}`, () => expect(contrast(token(fg), token(bg))).toBeGreaterThanOrEqual(4.5));
     }
   }
-  for (const s of ["heldout", "dev", "practice", "mixed", "unknown"]) {
+  for (const s of ["heldout", "test_split", "dev", "practice", "mixed", "unknown"]) {
     it(`split tag ${s}`, () =>
       expect(contrast(token(`--tag-${s}-fg`), token(`--tag-${s}-bg`))).toBeGreaterThanOrEqual(4.5));
   }

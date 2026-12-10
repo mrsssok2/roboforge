@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { TimelineBucket } from "@/lib/types";
 
@@ -53,7 +53,11 @@ function fmtWeek(iso: string) {
   return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 }
 
-const W = 760;
+/** viewBox width for a container of `px` CSS pixels: narrow layout on phones keeps the axis text readable
+ *  (the SVG scales as a whole, so a 760-wide drawing on a 340 px screen shrinks 15 px labels to ~7 px). */
+export function chartWidth(px: number): number {
+  return px > 0 && px < 560 ? 400 : 760;
+}
 const H = 240;
 const M = { top: 12, right: 8, bottom: 32, left: 48 };
 const GAP = 2; // surface gap between stacked segments and adjacent columns
@@ -79,6 +83,15 @@ export default function IncidentTimeline({
 }) {
   const { weeks, projects, max } = stackWeeks(buckets);
   const [tip, setTip] = useState<Tip | null>(null);
+  const [W, setW] = useState(760);
+  const plotRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = plotRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(([e]) => setW(chartWidth(e.contentRect.width)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   if (!weeks.length) return <p className="muted">No dated {noun}.</p>;
   const step = niceStep(max);
   const top = Math.ceil(max / step) * step;
@@ -88,7 +101,7 @@ export default function IncidentTimeline({
   const col = pw / weeks.length;
   const bw = Math.max(2, Math.min(28, col - GAP));
   const y = (v: number) => M.top + ph - (v / top) * ph;
-  const labelEvery = Math.ceil(weeks.length / 10);
+  const labelEvery = Math.ceil(weeks.length / (W < 500 ? 5 : 10));
 
   return (
     <figure className="viz-root timeline">
@@ -101,7 +114,7 @@ export default function IncidentTimeline({
           </li>
         ))}
       </ul>
-      <div className="plot" onPointerLeave={() => setTip(null)}>
+      <div className="plot" ref={plotRef} onPointerLeave={() => setTip(null)}>
         <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label={`${noun} per week chart`}>
           {ticks.map((t) => (
             <g key={t} aria-hidden>

@@ -96,11 +96,12 @@ describe("RunsTable / SplitTabs", () => {
   });
 
   it("renders one tab per split with counts and marks the active one", () => {
-    render(<SplitTabs project="gurdy4" counts={{ dev: 8, heldout: 13, practice: 0, mixed: 7, unknown: 14 }} active="heldout" />);
+    render(<SplitTabs project="gurdy4" counts={{ dev: 8, heldout: 13, test_split: 2, practice: 0, mixed: 7, unknown: 14 }} active="heldout" />);
     const tabs = screen.getAllByRole("link");
     expect(tabs.map((t) => t.textContent)).toEqual([
       "Dev 8",
       "Held-out 13",
+      "Test split (dataset) 2",
       "Practice 0",
       "Mixed 7",
       "Unknown 14",

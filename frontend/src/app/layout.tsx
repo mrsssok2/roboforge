@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 
-import { Suspense } from "react";
-
-import Sidebar, { SidebarView } from "@/components/Sidebar";
+import Sidebar from "@/components/Sidebar";
 
 import "./globals.css";
 
@@ -16,9 +14,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en">
       <body>
         <div className="shell">
-          <Suspense fallback={<SidebarView path={null} />}>
-            <Sidebar />
-          </Suspense>
+          <Sidebar />
           <div>{children}</div>
         </div>
       </body>
