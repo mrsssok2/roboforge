@@ -22,7 +22,7 @@ async function ProjectRuns({ params, searchParams }: PageProps<"/projects/[name]
     <>
       <h1>{name}</h1>
       <p className="muted">
-        {all.total} runs. Dev, held-out, practice, mixed and unknown runs are shown in separate tabs and never merged.
+        {all.total} runs. Each split (dev, held-out, test split (dataset), practice, mixed, unknown) has its own tab; splits are never merged.
       </p>
       <SplitTabs project={name} counts={all.counts} active={active} />
       <RunsTable runs={runs.items} split={active} />

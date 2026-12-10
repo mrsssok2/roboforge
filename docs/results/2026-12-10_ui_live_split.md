@@ -93,3 +93,45 @@ Seen in the screenshots and NOT fixed / NOT verified:
 Memory at rest after the run (`docker stats`): worker 526 MiB / 1 GiB, api 260 MiB, db 253 MiB, web 53 MiB. CPU
 only; no GPU or Ollama used. Incident groups rebuilt at 0.90 (unvalidated): 48 groups, 119 of 333 incidents.
 What-if runs that pointed at re-imported runs keep their snapshot; their run link is NULL.
+
+## Follow-up (user decision 2026-12-10): gurdy2 "test split" is NOT held-out
+
+Commit 732088d (+ the commit adding this section). Flag `dataset_test_split` (default off) and project option
+`dataset_test_split: true` for gurdy2 only (config/import.yaml). gurdy2 predates the rule "held-out = committed before
+the run, never tuned on", so its dataset test split gets its own split `test_split`, tag "Test split (dataset)"
+(own colour, 9.31:1 contrast; tooltip says why it is not held-out). Applied only where a committed statement says
+test split / test set explicitly: the run's title, a preamble line that scopes the numbers to it, or a link row in
+another doc. A held-out label resting only on test-set wording is withdrawn to unknown.
+
+Runs, gurdy2: before heldout 3, unknown 47 -> after test_split 5, heldout 0, unknown 45 (import job 57).
+Results, gurdy2: before heldout 58, unknown 4,399 -> after test_split 327, unknown 4,130 (total 4,457 both).
+
+| gurdy2 run | before | after | deciding statement |
+|---|---|---|---|
+| phase4_detector.md | heldout (preamble) | test_split | preamble line 5 "All numbers below are on the **held-out test split**" |
+| phase4c_v2.md | unknown | test_split | preamble line 4 "Test splits, score >= 0.35, IoU 0.5" |
+| phase5_eval_baseline.md | unknown | test_split | title "Phase 5 — test set v1 and keyword baseline" |
+| phase5_eval_base.md | unknown | test_split | title "... on the 100-command test set" |
+| phase5_eval_sft_v2.md | unknown | test_split | README.md:95 row "... test set written by an AI assistant" (point to check: README.md:99 links the same doc for the voice eval, without a split) |
+| phase5_datagen.md | heldout (heading) | unknown | its only held-out wording is the heading "Held out from the test set (and how strictly)" |
+| phase4_runbook.md | heldout (heading) | unknown | bug RF-INC-0004, below |
+
+Not changed: phase5_eval_ood.md says "on the in-distribution v1 test set" only in a comparison after a heading;
+phase5_eval_sft.md mentions test utterances but has no scoping statement; both stay unknown with their reasons.
+
+Bug found (RF-INC-0004): the markdown parser took `#` lines inside fenced code blocks as headings; the bash comment
+"# 4. mAP on the held-out test scenes" (phase4_runbook.md:28) made that run held-out in gurdy2 AND gurdy3. Fixed for
+all projects (not a feature, so not flagged); a check over all 342 markdown runs found only these 2 affected.
+gurdy3 (job 58): heldout 35 -> 34, unknown 216 -> 217.
+
+Open (NOT applied, your decision): gurdy3 has copies of the same gurdy2-era docs (phase4_detector.md "held-out test
+split", phase5_eval_*.md). The option is on for gurdy2 only, so gurdy3's phase4_detector.md stays held-out.
+
+Small gaps fixed:
+- "last updated" is now rendered on the server inside the sidebar; curl (no JavaScript) of 8 pages x 3 loads found it
+  24 / 24 times (before: it waited for a browser request and was missing on some loads).
+- What-if Lab split column uses the coloured tag.
+- Charts switch to a narrow drawing under 560 px wide, so axis labels stay readable on phones (after2/home_phone.png).
+
+Totals after: held-out runs 48 (was 52), test split (dataset) 5, dev 39, mixed 13, unknown 352. Groups rebuilt at 0.90
+(unvalidated): 48 groups, 119 incidents (unchanged). Tests: backend 137, frontend 56. Screenshots: screens/2026-12-10/after2/.
