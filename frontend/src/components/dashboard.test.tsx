@@ -99,11 +99,11 @@ describe("RunsTable / SplitTabs", () => {
     render(<SplitTabs project="gurdy4" counts={{ dev: 8, heldout: 13, practice: 0, mixed: 7, unknown: 14 }} active="heldout" />);
     const tabs = screen.getAllByRole("link");
     expect(tabs.map((t) => t.textContent)).toEqual([
-      "Dev (8)",
-      "Held-out (13)",
-      "Practice (not judged) (0)",
-      "Mixed (7)",
-      "Unknown (14)",
+      "Dev 8",
+      "Held-out 13",
+      "Practice 0",
+      "Mixed 7",
+      "Unknown 14",
     ]);
     expect(tabs[1].getAttribute("aria-current")).toBe("page");
   });

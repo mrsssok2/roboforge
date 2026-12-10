@@ -18,7 +18,11 @@ function addDays(iso: string, d: number) {
 }
 
 /** Buckets (week x project x status) -> one entry per ISO week from first to last, empty weeks as zeros. */
-export function stackWeeks(buckets: TimelineBucket[]): { weeks: Week[]; projects: string[]; max: number } {
+export function stackWeeks(buckets: Pick<TimelineBucket, "week" | "project" | "count">[]): {
+  weeks: Week[];
+  projects: string[];
+  max: number;
+} {
   const map = new Map<string, Record<string, number>>();
   const seen = new Set<string>();
   for (const b of buckets) {
@@ -62,10 +66,20 @@ function segPath(x: number, y: number, w: number, h: number, round: boolean) {
 
 type Tip = { x: number; y: number; week: Week };
 
-export default function IncidentTimeline({ buckets, undated }: { buckets: TimelineBucket[]; undated: number }) {
+export default function IncidentTimeline({
+  buckets,
+  undated,
+  noun = "incidents",
+  title = "Incidents per week, stacked by project (own records; inherited copies not counted twice)",
+}: {
+  buckets: Pick<TimelineBucket, "week" | "project" | "count">[];
+  undated: number;
+  noun?: string;
+  title?: string;
+}) {
   const { weeks, projects, max } = stackWeeks(buckets);
   const [tip, setTip] = useState<Tip | null>(null);
-  if (!weeks.length) return <p className="muted">No dated incidents.</p>;
+  if (!weeks.length) return <p className="muted">No dated {noun}.</p>;
   const step = niceStep(max);
   const top = Math.ceil(max / step) * step;
   const ticks = Array.from({ length: top / step + 1 }, (_, i) => i * step);
@@ -78,7 +92,7 @@ export default function IncidentTimeline({ buckets, undated }: { buckets: Timeli
 
   return (
     <figure className="viz-root timeline">
-      <figcaption>Incidents per week, stacked by project (own records; inherited copies not counted twice)</figcaption>
+      <figcaption>{title}</figcaption>
       <ul className="legend" aria-label="legend">
         {projects.map((p) => (
           <li key={p}>
@@ -88,12 +102,12 @@ export default function IncidentTimeline({ buckets, undated }: { buckets: Timeli
         ))}
       </ul>
       <div className="plot" onPointerLeave={() => setTip(null)}>
-        <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label="incidents per week chart">
+        <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label={`${noun} per week chart`}>
           {ticks.map((t) => (
             <g key={t} aria-hidden>
               <line x1={M.left} x2={W - M.right} y1={y(t)} y2={y(t)} className="grid" />
               <text x={M.left - 6} y={y(t) + 4} textAnchor="end" className="tick">
-                {t.toLocaleString("en-US")}
+                {top >= 10_000 ? `${t / 1000}K` : t.toLocaleString("en-US")}
               </text>
             </g>
           ))}
@@ -121,7 +135,7 @@ export default function IncidentTimeline({ buckets, undated }: { buckets: Timeli
                       data-mark
                       role="img"
                       tabIndex={0}
-                      aria-label={`${p}: ${v} incident${v === 1 ? "" : "s"}, week of ${w.week}`}
+                      aria-label={`${p}: ${v} ${noun}, week of ${w.week}`}
                       d={segPath(x, y1, bw, h, k === present.length - 1)}
                       fill={`var(--series-${seriesSlot(p)})`}
                       className="mark"
@@ -157,10 +171,14 @@ export default function IncidentTimeline({ buckets, undated }: { buckets: Timeli
           </div>
         ) : null}
       </div>
-      {undated ? <p className="muted small">{undated} incidents have no date and are not in the chart.</p> : null}
+      {undated ? (
+        <p className="muted small">
+          {undated.toLocaleString("en-US")} {noun} have no date and are not in the chart.
+        </p>
+      ) : null}
       <details>
         <summary>Table view</summary>
-        <table aria-label="incidents per week">
+        <table aria-label={`${noun} per week`}>
           <thead>
             <tr>
               <th>week of</th>

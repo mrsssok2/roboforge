@@ -30,6 +30,8 @@ export type RunSummary = {
   title: string | null;
   kind: string;
   split: Split;
+  split_source?: string;
+  split_reason?: string | null;
   date: string | null;
   date_source: string | null;
   verdict: string | null;
@@ -173,4 +175,64 @@ export type WhatifRunRow = {
   parity_failures: { item: string; reason: string }[];
   items: number;
   rescorable: number;
+};
+
+export type Cards = {
+  results: number;
+  incidents_own: number;
+  runs: number;
+  projects: number;
+  runs_by_split: Partial<Record<Split, number>>;
+};
+export type WeekCount = { week: string; project: string; count: number };
+export type HeldoutVerdict = {
+  project: string;
+  run_id: number;
+  date: string | null;
+  set: string;
+  passed: number;
+  total: number;
+  source: SourceRef;
+};
+export type Overview = {
+  cards: Cards;
+  results_per_week: WeekCount[];
+  results_undated: number;
+  incidents_per_week: WeekCount[];
+  heldout_verdicts: HeldoutVerdict[];
+  heldout_note: string;
+};
+export type ActivityEvent = {
+  time: string;
+  job: number;
+  kind: "import" | "embed";
+  project: string;
+  trigger: string;
+  text: string;
+  commit?: string | null;
+  numbers_checked?: number | null;
+  numbers_ok?: number | null;
+};
+export type RunningJob = {
+  id: number;
+  kind: string;
+  project: string | null;
+  trigger: string;
+  started: string | null;
+  progress: {
+    phase?: string;
+    project?: string | null;
+    files_done?: number;
+    files_total?: number;
+    numbers_checked?: number;
+  } | null;
+};
+export type Status = {
+  now: string;
+  last_update: string | null;
+  auto_import: boolean;
+  auto_import_every_s: number;
+  queued: number;
+  running: RunningJob | null;
+  projects: { name: string; commit: string; imported_at: string }[];
 };

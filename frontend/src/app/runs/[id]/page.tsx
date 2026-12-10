@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import FeatureOffNotice from "@/components/FeatureOffNotice";
 import ResultsTable from "@/components/ResultsTable";
 import SourceLink from "@/components/SourceLink";
+import SplitTag from "@/components/SplitTag";
 import { apiGet, FeatureOff } from "@/lib/api";
 import { SPLIT_LABEL, type RunDetail } from "@/lib/types";
 
@@ -20,9 +21,14 @@ async function Run({ params }: PageProps<"/runs/[id]">) {
     <>
       <p className="small">
         <Link href={`/projects/${encodeURIComponent(run.project)}?split=${run.split}`}>{run.project}</Link> ·{" "}
-        {SPLIT_LABEL[run.split]} run
+        <SplitTag split={run.split} reason={run.split_reason} />
       </p>
       <h1>{run.title ?? run.name}</h1>
+      <div className="split-why">
+        <strong>Why {SPLIT_LABEL[run.split].toLowerCase()}:</strong>{" "}
+        {run.split_reason ?? "no reason recorded (imported before the split reasons existed)"}
+        {run.split_source ? <span className="muted small"> · source: {run.split_source}</span> : null}
+      </div>
       <p>
         Source: <SourceLink src={run.source}>{run.name}</SourceLink>{" "}
         <span className="muted">
@@ -37,8 +43,8 @@ async function Run({ params }: PageProps<"/runs/[id]">) {
       ) : null}
       {run.truncated ? (
         <p className="notice">
-          {run.truncated} further numbers in this file were not stored (per-file cap); the file itself is in the
-          source viewer.
+          {run.truncated} further numbers in this file were not stored (per-file cap); the file itself is in the source
+          viewer.
         </p>
       ) : null}
       <h2>Results ({run.results.length})</h2>
