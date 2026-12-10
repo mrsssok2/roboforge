@@ -308,3 +308,24 @@ Status: S0 done 2026-12-09; S1 done 2026-12-10 (docs/results/2026-12-10_s1_impor
   bytes unchanged after import; non-allowlisted git subcommand refused); parser unit tests on synthetic snippets;
   DB tests on a separate `roboforge_test` database.
 - **Report**: `docs/results/2026-12-10_s1_import.md` from the DB (counts, coverage, provenance, timings, memory).
+
+### S2 dashboard (pre-approved under D5; inside the design)
+- **Flag** `dashboard`: the read API answers 409 while it is off; pages then show "feature `dashboard` is off".
+- **API** (read-only, Pydantic responses; every number carries a `source` object
+  `{project, path, line, commit, url}` built in ONE function, so no endpoint can forget it):
+  - `GET /api/projects`: per project commit, import time, files per class, coverage, runs per split, results,
+    incidents (all / not inherited).
+  - `GET /api/projects/{name}/runs?split=&q=&limit=&offset=`: runs with split, verdict (+ source), date
+    (+ date_source), result count.
+  - `GET /api/runs/{id}?split=&limit=&offset=`: run + results (value, unit, threshold, ok, split, quote, source).
+  - `GET /api/source/{project}/{path}`: the committed text from the DB (never from disk) with commit, last commit,
+    status; `listed` / `heldout_data` files return metadata only with the reason.
+- **Pages** (server components, data fetched per request inside `<Suspense>`, so `curl` of a page returns the
+  rendered tables): `/` projects overview; `/projects/[name]` runs in separate tabs Dev / Held-out / Practice /
+  Mixed / Unknown (counts on each tab, never merged); `/runs/[id]` results table grouped by the result's own split,
+  every number a link to `/source/[project]/[...path]?commit=…#L<line>`; `/source/...` numbered lines, the cited line
+  highlighted, header with commit + "committed content as imported".
+- **Tests first**: API tests (flag off -> 409; every result / verdict has a source whose line exists in the stored
+  text; held-out data file -> metadata only; unknown run -> 404); component tests (every numeric cell in the results
+  table is inside a source link; split tabs never mix runs); `curl` of each page after `docker compose up`.
+- Not in S2: charts (incident timeline is S3), search across projects, auth (the stack binds to 127.0.0.1 only).
