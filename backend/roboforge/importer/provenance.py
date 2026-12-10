@@ -19,8 +19,17 @@ def _line(lines: list[str], n: int) -> str | None:
     return lines[n - 1] if 0 < n <= len(lines) else None
 
 
-def check_project(session: Session, project: Project, reader: GitReader, max_misses: int = 200) -> dict:
+def check_project(
+    session: Session, project: Project, reader: GitReader, max_misses: int = 200, on_progress=None
+) -> dict:
+    """on_progress: optional callable(numbers_checked) called every 500 numbers."""
     c: Counter = Counter()
+
+    def tick() -> None:
+        n = c["result_checked"] + c["threshold_checked"] + c["incident_checked"]
+        if on_progress and n % 500 == 0:
+            on_progress(n)
+
     misses: list[dict] = []
     files = {
         sf.id: sf
@@ -43,6 +52,7 @@ def check_project(session: Session, project: Project, reader: GitReader, max_mis
 
     for r in session.scalars(select(Result).where(Result.project_id == project.id)):
         c["result_checked"] += 1
+        tick()
         src = _line(lines_of(r.source_file_id), r.line)
         if src is None:
             miss("result", r.id, r.source_file_id, r.line, "line out of range")
@@ -56,6 +66,7 @@ def check_project(session: Session, project: Project, reader: GitReader, max_mis
             c["result_ok"] += 1
     for t in session.scalars(select(Threshold).where(Threshold.project_id == project.id)):
         c["threshold_checked"] += 1
+        tick()
         src = _line(lines_of(t.source_file_id), t.line)
         if src is None or src[t.quote_col : t.quote_col + len(t.quote)] != t.quote or t.value_text not in t.quote:
             miss("threshold", t.id, t.source_file_id, t.line, "line / token mismatch")
@@ -63,6 +74,7 @@ def check_project(session: Session, project: Project, reader: GitReader, max_mis
             c["threshold_ok"] += 1
     for i in session.scalars(select(Incident).where(Incident.project_id == project.id)):
         c["incident_checked"] += 1
+        tick()
         src = _line(lines_of(i.source_file_id), i.line)
         try:
             ok = src is not None and src == i.raw_line and str(json.loads(src)["id"]) == i.ext_id

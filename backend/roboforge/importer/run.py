@@ -7,7 +7,7 @@ import time
 from collections import Counter
 from datetime import date
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from ..flags import is_on, load_flags
@@ -49,14 +49,29 @@ def _run_date(path: str, last_commit_date: str | None) -> tuple[date | None, str
     return None, None
 
 
-def import_project(session: Session, cfg: ImportConfig, pcfg: ProjectCfg, force: bool = False) -> dict:
+def _totals(session: Session, project_id: int) -> dict:
+    return {
+        "results": session.scalar(select(func.count()).select_from(Result).where(Result.project_id == project_id)),
+        "incidents": session.scalar(
+            select(func.count())
+            .select_from(Incident)
+            .where(Incident.project_id == project_id, Incident.inherited_from_id.is_(None))
+        ),
+        "runs": session.scalar(select(func.count()).select_from(Run).where(Run.project_id == project_id)),
+    }
+
+
+def import_project(session: Session, cfg: ImportConfig, pcfg: ProjectCfg, force: bool = False, progress=None) -> dict:
+    """progress: optional callable(dict) told the phase and files done / total while the import runs."""
     t0 = time.monotonic()
+    report = progress or (lambda d: None)
     reader = GitReader(pcfg.path, cfg)
     head = reader.resolve(pcfg.branch)
     existing = session.scalar(select(Project).where(Project.name == pcfg.name))
     if existing and existing.import_commit == head and not force:
         return {"project": pcfg.name, "skipped": "commit unchanged", "commit": head}
 
+    report({"phase": "reading tree", "project": pcfg.name})
     entries = reader.tree(head)
     classes = {e.path: cfg.classify(e.path, e.size) for e in entries}
     counts: Counter = Counter(classes.values())
@@ -64,6 +79,8 @@ def import_project(session: Session, cfg: ImportConfig, pcfg: ProjectCfg, force:
     last = reader.last_commits(head, {e.path for e in kept}) if kept else {}
     t_git = time.monotonic()
 
+    before = _totals(session, existing.id) if existing else {"results": 0, "incidents": 0, "runs": 0}
+    previous_commit = existing.import_commit if existing else None
     if existing:
         session.execute(delete(Project).where(Project.id == existing.id))
         session.flush()
@@ -100,7 +117,9 @@ def import_project(session: Session, cfg: ImportConfig, pcfg: ProjectCfg, force:
             )
         )
 
+    report({"phase": "parsing", "project": pcfg.name, "files_done": 0, "files_total": len(parse_entries)})
     for i in range(0, len(parse_entries), READ_BATCH):
+        report({"phase": "parsing", "project": pcfg.name, "files_done": i, "files_total": len(parse_entries)})
         batch = parse_entries[i : i + READ_BATCH]
         contents = reader.read_many(batch)
         for e in batch:
@@ -157,6 +176,16 @@ def import_project(session: Session, cfg: ImportConfig, pcfg: ProjectCfg, force:
     if is_on("split_refs", load_flags()):
         project.counts = {**project.counts, "split_refs": apply_split_refs(session, project.id)}
     link_forks(session, cfg, pcfg.name)
+    after = _totals(session, project.id)
+    project.counts = {
+        **project.counts,
+        "delta": {k: after[k] - before[k] for k in after},
+        "totals": after,
+        "previous_commit": previous_commit,
+    }
+    report(
+        {"phase": "parsed", "project": pcfg.name, "files_done": len(parse_entries), "files_total": len(parse_entries)}
+    )
     return {"project": pcfg.name, "commit": head, **project.counts}
 
 

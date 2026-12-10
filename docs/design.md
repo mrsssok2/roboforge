@@ -390,3 +390,22 @@ Adapters chosen from what the S1 import yields (DB survey 2026-12-10):
 - Incident grouping threshold 0.90: kept; labelled "unvalidated" in the UI (groups page, incident page) and docs.
 - What-if Lab: add A3 rules for the remaining humanoid result.json families AFTER S5 (not before), with the same
   parity gate; each family labelled with how its rules were written.
+
+### UI + live update (user request 2026-12-10, before S5; CPU only)
+- **Split fix** (flag `split_refs`): see commits c828939..; every run records `split_source` + `split_reason`.
+- **Overview** (flag `dashboard_charts`): `GET /api/overview` -> cards (results, own incidents, runs per split),
+  results per ISO week x project (by run date), incidents per week x project, held-out headline verdicts that are
+  machine-readable ("a / b PASS" verdict rows; only gurdy4 has them, the chart says so), each with its source line.
+- **Activity** (flag `activity_feed`): every import stores per-project `delta` (results / own incidents / runs vs the
+  previous import) and `previous_commit`; the worker writes `import_job.progress` (phase, files done/total, numbers
+  checked) from a separate connection while it runs; after each changed project a provenance check runs and its
+  ok/checked is stored. `GET /api/activity` (feed from finished jobs), `GET /api/status` (last update, running job
+  + progress). Pages show "last updated X min ago".
+- **Auto import** (flag `auto_import`): every 300 s the worker resolves each project's default-branch HEAD
+  (read-only `git rev-parse`) and queues an import (trigger `auto`) only for projects whose HEAD differs from the
+  imported commit and that have no queued/running import. Granularity is the project (a changed project is
+  re-imported whole; unchanged projects are not touched).
+- **UI shell**: dark theme, left sidebar (Projects, Incidents, What-if Lab, Ask = "S5, not built"), active page
+  highlighted, one accent colour, text contrast >= 4.5:1 (checked by a test), coloured split tags with text,
+  wider layout, phone width (sidebar becomes a top bar). Presentation only, so not behind a flag; every new DATA
+  view (cards, charts, feed, progress, last updated) is behind its flag and shows nothing when the flag is off.

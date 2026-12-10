@@ -33,6 +33,8 @@ def job_json(j: ImportJob) -> dict:
         "worker": j.worker,
         "counts": j.counts,
         "errors": j.errors,
+        "trigger": j.trigger,
+        "progress": j.progress,
     }
 
 

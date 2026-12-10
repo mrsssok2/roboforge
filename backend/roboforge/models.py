@@ -163,6 +163,8 @@ class ImportJob(Base):
     worker: Mapped[str | None] = mapped_column(String(64))
     counts: Mapped[dict] = mapped_column(JSONB, default=dict)
     errors: Mapped[list] = mapped_column(JSONB, default=list)
+    trigger: Mapped[str] = mapped_column(String(16), default="manual", server_default="manual")  # manual | auto
+    progress: Mapped[dict | None] = mapped_column(JSONB)  # written while running (separate connection)
 
 
 class Chunk(Base):
