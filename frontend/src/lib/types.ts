@@ -78,3 +78,49 @@ export type SourceFile = {
   text: string | null;
   reason: string | null;
 };
+
+export const ROOT_CAUSE_STATUSES = ["confirmed", "partial", "not_confirmed", "unstated"] as const;
+export type RootCauseStatus = (typeof ROOT_CAUSE_STATUSES)[number];
+
+export type IncidentBrief = {
+  id: number;
+  project: string;
+  ext_id: string;
+  date: string | null;
+  date_raw: string | null;
+  robot: string | null;
+  symptom: string;
+  root_cause: string;
+  root_cause_status: RootCauseStatus;
+  inherited: boolean;
+  source: SourceRef;
+  rank?: number;
+  similarity?: number;
+  score?: number;
+};
+export type IncidentList = { total: number; items: IncidentBrief[]; search: string | null };
+export type IncidentDetail = IncidentBrief & {
+  env: string | null;
+  evidence: unknown;
+  fix_commits: string[];
+  test_added: string | null;
+  logs: unknown;
+  extra: Record<string, unknown>;
+  inherited_from: { id: number; project: string; ext_id: string; source: SourceRef } | null;
+  group_id: number | null;
+};
+export type SimilarList = { incident: number; model: string | null; items: IncidentBrief[] };
+export type TimelineBucket = { week: string; project: string; status: RootCauseStatus; count: number };
+export type Timeline = { buckets: TimelineBucket[]; undated: number };
+export type IncidentGroup = {
+  id: number;
+  method: string;
+  threshold: number;
+  model: string;
+  size: number;
+  projects: string[];
+  mean_similarity: number;
+  label: string | null;
+  members: IncidentBrief[];
+};
+export type GroupList = { groups: IncidentGroup[]; note: string };
