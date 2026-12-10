@@ -99,7 +99,10 @@ def link_refs(docs: dict[str, str], targets: set[str]) -> dict[str, list[Ref]]:
             if s_row:
                 split, where, via = s_row, row, "row"
             else:
-                split, where, via = split_of_statement(stack[-1][1]) if stack else None, heading, "heading"
+                # the section heading decides; cite that heading (the full path is too long to read)
+                split, where, via = (
+                    (split_of_statement(stack[-1][1]), stack[-1][1], "heading") if stack else (None, heading, "heading")
+                )
             for link in links:
                 hits = [t for t in targets if t == link or (link.endswith("/") and t.startswith(link))]
                 for t in hits:
