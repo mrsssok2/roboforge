@@ -76,6 +76,9 @@ class Run(Base):
     date: Mapped[date | None] = mapped_column(Date)
     date_source: Mapped[str | None] = mapped_column(String(16))  # filename | commit
     split: Mapped[str] = mapped_column(String(16), index=True)  # dev | heldout | practice | mixed | unknown
+    # where the split came from: filename | title | heading | preamble | link | inherited | none
+    split_source: Mapped[str] = mapped_column(String(16), default="none", server_default="none")
+    split_reason: Mapped[str | None] = mapped_column(Text)  # shown on the run page (WHY this split / WHY unknown)
     verdict: Mapped[str | None] = mapped_column(Text)
     verdict_line: Mapped[int | None] = mapped_column(Integer)
     n_results: Mapped[int] = mapped_column(Integer, default=0)

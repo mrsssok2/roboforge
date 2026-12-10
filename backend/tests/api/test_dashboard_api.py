@@ -60,6 +60,8 @@ def test_runs_by_split_and_every_number_has_a_source(client, imported):
     assert {r["split"] for r in runs["items"]} == {"heldout", "unknown"} and runs["total"] == 2
     assert client.get("/api/projects/proj/runs", params={"split": "heldout"}).json()["total"] == 1
     assert client.get("/api/projects/nope/runs").status_code == 404
+    unknown = next(r for r in runs["items"] if r["split"] == "unknown")
+    assert unknown["split_source"] == "none" and unknown["split_reason"].startswith("no split stated")
     for r in runs["items"]:
         detail = client.get(f"/api/runs/{r['id']}").json()
         assert detail["results"], r

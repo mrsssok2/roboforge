@@ -11,3 +11,7 @@ ask_rag: false               # S5: Ask RoboForge (retrieval + LLM answer with ci
 llm_incident_summary: false  # S6: LLM incident summaries
 llm_group_labels: false      # S6: LLM labels for similar-incident groups
 llm_whatif_explain: false    # S6: plain-word LLM explanation of a What-if diff
+split_refs: false            # split from committed statements: run preamble, links from other docs, fork inheritance
+auto_import: false           # worker polls each project's default branch every 5 min; imports only changed projects
+activity_feed: false         # home activity feed, live import progress, "last updated" (read-only views of import jobs)
+dashboard_charts: false      # summary cards + charts (incidents/week, results over time, held-out pass rates)

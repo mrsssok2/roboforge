@@ -33,8 +33,8 @@ def test_split_keywords():
     assert split_of("claw dev run with the new logging + held-out claw v3") == "mixed"
     assert split_of("Gazebo batch") is None
     assert split_of("device driver") is None  # "dev" must be a word
-    assert run_split("x.md", "title", set()) == "unknown"
-    assert run_split("x.md", "title", {"dev", "heldout"}) == "mixed"
+    assert run_split("x.md", "title", set())[0] == "unknown"
+    assert run_split("x.md", "title", {"dev", "heldout"})[0] == "mixed"
 
 
 def test_comparator_only_when_unambiguous():

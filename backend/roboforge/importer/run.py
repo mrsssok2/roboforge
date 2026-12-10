@@ -10,12 +10,14 @@ from datetime import date
 from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
+from ..flags import is_on, load_flags
 from ..models import Incident, Project, Result, Run, SourceFile, Threshold
 from .config import ImportConfig, PathClass, ProjectCfg
 from .gitreader import GitReader
 from .parsers.incidents import parse_incidents
 from .parsers.markdown import parse_results_md
 from .parsers.summaries import is_summary_json, parse_summary_json, parse_thresholds_yaml
+from .split_refs import decide, link_refs, no_split_reason, preamble_split
 
 INCIDENTS_PATH = "docs/incidents/incidents.jsonl"
 THRESHOLDS = re.compile(r"^docs/[^/]*_thresholds\.ya?ml$")
@@ -152,6 +154,8 @@ def import_project(session: Session, cfg: ImportConfig, pcfg: ProjectCfg, force:
         "reads": len(reader.reads),
     }
     session.flush()
+    if is_on("split_refs", load_flags()):
+        project.counts = {**project.counts, "split_refs": apply_split_refs(session, project.id)}
     link_forks(session, cfg, pcfg.name)
     return {"project": pcfg.name, "commit": head, **project.counts}
 
@@ -217,6 +221,8 @@ def _parse_into(session: Session, project_id: int, sf: SourceFile, text: str) ->
         date=d,
         date_source=dsrc,
         split=parsed.split,
+        split_source=parsed.split_source,
+        split_reason=parsed.split_reason,
         verdict=parsed.verdict,
         verdict_line=parsed.verdict_line,
         n_results=len(parsed.results),
@@ -277,4 +283,68 @@ def link_forks(session: Session, cfg: ImportConfig, name: str) -> None:
         }
         for cid, raw in session.execute(select(Incident.id, Incident.raw_line).where(Incident.project_id == child.id)):
             session.execute(update(Incident).where(Incident.id == cid).values(inherited_from_id=pinc.get(raw)))
+        if is_on("split_refs", load_flags()):
+            inherit_splits(session, child.id, parent_name)
     session.flush()
+
+
+def _set_split(session: Session, run: Run, split: str, source: str, reason: str) -> None:
+    run.split, run.split_source, run.split_reason = split, source, reason[:1000]
+    if split != "mixed":
+        session.execute(update(Result).where(Result.run_id == run.id, Result.split == "unknown").values(split=split))
+
+
+def apply_split_refs(session: Session, project_id: int) -> dict:
+    """Flag `split_refs`: unknown runs take a split only from an explicit committed statement (split_refs.py)."""
+    runs = list(session.scalars(select(Run).where(Run.project_id == project_id, Run.split == "unknown")))
+    files = {
+        sf.id: sf
+        for sf in session.scalars(
+            select(SourceFile).where(SourceFile.project_id == project_id, SourceFile.text.is_not(None))
+        )
+    }
+    out: Counter = Counter()
+    for run in runs:
+        sf = files.get(run.source_file_id)
+        if sf is not None and sf.path.endswith(".md") and (p := preamble_split(sf.text)):
+            s, line, stmt = p
+            _set_split(session, run, s, "preamble", f"this document's preamble, line {line}: '{stmt[:200]}'")
+            out["preamble"] += 1
+    docs = {sf.path: sf.text for sf in files.values() if sf.path.endswith(".md")}
+    left = [r for r in runs if r.split == "unknown"]
+    refs = link_refs(docs, {r.name for r in left})
+    for run in left:
+        rs = refs.get(run.name)
+        if not rs:
+            continue
+        if d := decide(rs):
+            _set_split(session, run, d[0], "link", d[1])
+            out["link"] += 1
+        else:
+            run.split_reason = no_split_reason(rs)[:1000]
+            out["linked_no_split"] += 1
+    session.flush()
+    return dict(out)
+
+
+def inherit_splits(session: Session, child_id: int, parent_name: str) -> int:
+    """A fork's byte-identical copy of a parent run file takes the parent run's split, with the parent's reason."""
+    n = 0
+    rows = session.execute(
+        select(Run, SourceFile.inherited_from_id)
+        .join(SourceFile, SourceFile.id == Run.source_file_id)
+        .where(Run.project_id == child_id, Run.split == "unknown", SourceFile.inherited_from_id.is_not(None))
+    ).all()
+    for run, parent_sf in rows:
+        parent = session.scalar(select(Run).where(Run.source_file_id == parent_sf))
+        if parent is None or parent.split == "unknown":
+            continue
+        _set_split(
+            session,
+            run,
+            parent.split,
+            "inherited",
+            f"byte-identical copy of {parent_name}'s file; {parent_name}: {parent.split_reason}",
+        )
+        n += 1
+    return n

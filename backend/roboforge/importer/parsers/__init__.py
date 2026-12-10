@@ -39,6 +39,8 @@ class ParsedResult:
 class ParsedRun:
     name: str
     split: str
+    split_source: str = "none"
+    split_reason: str = ""
     verdict: str | None = None
     verdict_line: int | None = None
     title: str | None = None

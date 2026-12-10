@@ -138,7 +138,7 @@ def parse_results_md(text: str, filename: str, max_results: int = 2000) -> Parse
             i = j
             continue
         i += 1
-    run.split = run_split(filename, title, seen_splits)
+    run.split, run.split_source, run.split_reason = run_split(filename, title, seen_splits)
     if len(run.results) > max_results:
         run.truncated = len(run.results) - max_results
         run.results = run.results[:max_results]

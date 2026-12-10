@@ -111,6 +111,8 @@ def _run_json(project: str, r: Run, sf: SourceFile) -> dict:
         "title": r.title,
         "kind": r.kind,
         "split": r.split,
+        "split_source": r.split_source,
+        "split_reason": r.split_reason,
         "date": r.date,
         "date_source": r.date_source,
         "verdict": r.verdict,

@@ -23,7 +23,8 @@ def parse_summary_json(text: str, path: str, max_results: int = 400) -> ParsedRu
     obj = json.loads(text)
     lines = text.splitlines()
     run_name = str(PurePosixPath(path).parent) + "/" + PurePosixPath(path).name
-    run = ParsedRun(name=run_name, split=run_split(path, "", set()), title=run_name)
+    split, source, reason = run_split(path, "", set())
+    run = ParsedRun(name=run_name, split=split, split_source=source, split_reason=reason, title=run_name)
     leaves = numeric_leaves(text)
     for key, val, tok, line, col in leaves[:max_results]:
         qcol, quote = quote_window(lines[line - 1], col, tok)
