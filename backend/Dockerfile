@@ -8,7 +8,7 @@ RUN pip install -r backend/requirements.lock
 COPY backend/ backend/
 COPY config/ config/
 RUN pip install --no-deps -e backend
-RUN useradd -u 1000 -m roboforge
+RUN useradd -u 1000 -m roboforge && mkdir /models && chown roboforge /models   # embedding model cache (volume)
 USER roboforge
 ENV ROBOFORGE_CONFIG_DIR=/app/config
 

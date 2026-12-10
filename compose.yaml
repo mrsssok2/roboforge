@@ -59,7 +59,11 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
       ROBOFORGE_FLAGS: ${ROBOFORGE_FLAGS:-}
       ROBOFORGE_PROJECTS_DIR: /projects
+      ROBOFORGE_MODEL_DIR: /models          # BAAI/bge-small-en-v1.5 ONNX, downloaded once (CPU only)
+      ROBOFORGE_EMBED_THREADS: "4"          # of 12 cores, under nice 19: keeps other projects' jobs responsive
+      ROBOFORGE_EMBED_BATCH: "8"            # small batches keep ONNX memory well under the limit (RF-INC-0002)
     volumes:
+      - models:/models
       - ${HOME}/projects/gurdy2:/projects/gurdy2:ro
       - ${HOME}/projects/gurdy3:/projects/gurdy3:ro
       - ${HOME}/projects/gurdy4:/projects/gurdy4:ro
@@ -89,3 +93,4 @@ services:
 
 volumes:
   pgdata:
+  models:

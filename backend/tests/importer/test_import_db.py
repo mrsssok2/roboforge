@@ -169,3 +169,21 @@ def test_api_import_flag(engine, flags_on):
     assert r.status_code == 202 and r.json()["status"] == "queued"
     assert client.post("/api/import", json={"project": "nope"}).status_code == 404
     assert client.get("/api/import/jobs").json()[0]["project"] == "gurdy4"
+
+
+def test_orphaned_running_jobs_are_failed_on_worker_start(session):
+    """RF-INC-0002: a worker restarted mid-job left the job `running` forever."""
+    session.add_all(
+        [
+            ImportJob(kind="embed", status="running", worker="oldhost:1"),
+            ImportJob(kind="import", status="queued"),
+            ImportJob(kind="import", status="done"),
+        ]
+    )
+    session.commit()
+    n = worker_mod.recover_orphans(session, "newhost:1")
+    assert n == 1
+    jobs = {j.status for j in session.scalars(select(ImportJob))}
+    assert jobs == {"failed", "queued", "done"}
+    failed = session.scalar(select(ImportJob).where(ImportJob.status == "failed"))
+    assert "worker restarted" in failed.errors[-1]["error"] and failed.finished is not None

@@ -11,7 +11,13 @@ import numpy as np
 
 from ..models import EMBED_DIM
 
-MODEL_NAME = "BAAI/bge-small-en-v1.5"
+MODEL_NAME = "BAAI/bge-small-en-v1.5"  # fastembed serves it as Qdrant/bge-small-en-v1.5-onnx-Q (quantized ONNX)
+
+
+def batch_size() -> int:
+    """Small batches: ONNX Runtime's attention buffers grow with batch x seq_len^2 and its arena keeps the peak.
+    Batch 32 of ~512-token chunks pushed the worker past 1 GiB and into swap (RF-INC-0002)."""
+    return int(os.environ.get("ROBOFORGE_EMBED_BATCH", "8"))
 
 
 class Embedder(Protocol):
@@ -35,7 +41,7 @@ class FastEmbedder:
         )
 
     def embed(self, texts: list[str]) -> np.ndarray:
-        vecs = np.array(list(self._model.embed(texts, batch_size=32)), dtype=np.float32)
+        vecs = np.array(list(self._model.embed(texts, batch_size=batch_size())), dtype=np.float32)
         return vecs / np.maximum(np.linalg.norm(vecs, axis=1, keepdims=True), 1e-12)
 
 

@@ -28,6 +28,18 @@ CLAIM = text("""
 """)
 
 
+def recover_orphans(session: Session, worker: str) -> int:
+    """At start: jobs left `running` by another (dead) worker are marked failed, so they never hang forever
+    (RF-INC-0002). Assumes ONE worker replica (compose runs one); with several, give each a heartbeat instead."""
+    stale = list(session.scalars(select(ImportJob).where(ImportJob.status == "running", ImportJob.worker != worker)))
+    for job in stale:
+        job.status = "failed"
+        job.errors = [*(job.errors or []), {"error": f"worker restarted while running (was {job.worker})"}]
+        job.finished = _now(session)
+    session.commit()
+    return len(stale)
+
+
 def claim_one(session: Session, worker: str) -> ImportJob | None:
     job_id = session.execute(CLAIM, {"worker": worker}).scalar_one_or_none()
     session.commit()
@@ -105,6 +117,9 @@ def _now(session: Session):
 def run_forever(poll_s: float = 5.0) -> None:
     worker = f"{socket.gethostname()}:{os.getpid()}"
     log.info("worker %s started (nice %s)", worker, os.nice(0))
+    with Session(get_engine()) as session:
+        if n := recover_orphans(session, worker):
+            log.warning("marked %d orphaned running job(s) as failed", n)
     while True:
         with Session(get_engine()) as session:
             job = claim_one(session, worker)

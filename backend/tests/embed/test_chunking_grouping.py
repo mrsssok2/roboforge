@@ -58,3 +58,12 @@ def test_average_linkage_two_clusters_and_an_outlier():
     assert groups == [[0, 1, 2, 3], [4, 5, 6]]  # the outlier (7) is in no group
     assert all(s > 0.9 for s in member_scores(pts, groups[0]))
     assert average_linkage_groups(pts, threshold=1.01) == []
+
+
+def test_embed_batch_size_is_small_and_configurable(monkeypatch):
+    """RF-INC-0002: batch 32 x ~512 tokens drove ONNX Runtime past the worker's 1 GiB limit."""
+    from roboforge.embed import embedder
+
+    assert embedder.batch_size() == 8
+    monkeypatch.setenv("ROBOFORGE_EMBED_BATCH", "4")
+    assert embedder.batch_size() == 4
