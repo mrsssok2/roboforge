@@ -1,12 +1,14 @@
-"""FastAPI app. S0: health only."""
+"""FastAPI app."""
 
 from fastapi import FastAPI, Response
 from sqlalchemy import text
 
+from .api import imports
 from .db import get_engine
 from .flags import load_flags
 
 app = FastAPI(title="RoboForge", version="0.0.1", docs_url="/api/docs", openapi_url="/api/openapi.json")
+app.include_router(imports.router)
 
 
 @app.get("/api/health")

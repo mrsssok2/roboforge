@@ -225,7 +225,7 @@ before run 1), reported as mean, range, and every failure with its root cause (i
 Not run / limits are listed in the report.
 
 ## 11. Stages (each: plan shown -> approval -> build -> tests -> local commit)
-Status: S0 done 2026-12-09 (the four `S0:` commits in git log); S1 next.
+Status: S0 done 2026-12-09 (the four `S0:` commits in git log); S1 in progress.
 | stage | content | exit check |
 |---|---|---|
 | S0 | repo skeleton (backend/, frontend/, config/flags.yaml + flag test, scripts/gpu_lock.sh copy + test, import.yaml, docs/incidents/incidents.jsonl), Docker Compose (postgres+pgvector, api, worker, web), GitHub Actions CI (pytest, vitest, lint). No Ollama work (D4) | `docker compose up` healthy; CI green locally (act not needed: same commands) |
@@ -261,3 +261,50 @@ Status: S0 done 2026-12-09 (the four `S0:` commits in git log); S1 next.
   alone before S5; Claude never opens it.
 - D4 Ollama: do NOT change Windows `OLLAMA_HOST` or `.wslconfig` networking. Reuse humanoid's method (Windows
   Ollama via `curl.exe` from WSL, under the GPU lock, unload after) in S5/S6, checked then (section 8.1).
+- D5 (2026-12-10): build S1-S4 without waiting between stages; each stage's plan is written into section 14 first
+  (pre-approved while it stays inside this design: no GPU services, no Ollama, no changes to the source projects).
+  STOP before S5, anything needing the GPU / Ollama / `~/projects/.gpu_lock`, any push, or a big design change.
+
+## 14. Stage build plans
+
+### S1 importer (approved 2026-12-09)
+- **Tables** (migration 0002): `project, source_file (+ text for parsed files), run, result, threshold, incident,
+  import_job`. `result` keeps `value` (float), `value_text` (the token as written), `unit`, `name`, `split`
+  (from the nearest heading, else the run's), `line_start/line_end`, `quote` (the source line). `threshold` = named
+  values from `*_thresholds.yaml` with their line (from the YAML node marks). Postgres-only types (JSONB, ARRAY).
+- **GitReader**: subprocess git with an allowlist (`rev-parse, ls-tree, cat-file, log`), env `GIT_OPTIONAL_LOCKS=0`,
+  `-c core.fsmonitor=false -c safe.directory=*`. Lists files from the commit tree (never the working folder, so
+  untracked files are unreachable). `read(path)` refuses denied and held-out-data paths and anything outside the
+  allowlist. Contents via one `cat-file --batch` process; last commit per path from one `git log --name-only` pass.
+- **Path classes** (config/import.yaml): `denied` (never read, not even listed by name in the UI; counted only),
+  `heldout_data` (path + size + commit), `parse` (allowlist, <= 2 MB), `list_only` (logs, large files), `ignored`
+  (outside docs: code etc., not stored).
+- **Parsers**:
+  - `incidents`: 1 record per jsonl line; root-cause status ONLY from the project's own labels
+    (gurdy3 `evidence_status` full/partial, gurdy4 `evidence.status` complete/partial, humanoid* evidence string
+    starting "partial", root_cause prefixes NOT CONFIRMED / PARTIAL / UNKNOWN) else `unstated`.
+  - `markdown`: results docs in `docs/results/**.md` + gurdy2 `docs/RESULTS.md` = one run each. Pipe tables: a cell
+    is a result only if it IS a number expression (number(s) + unit words, e.g. `12.5 mm`, `83 / 57 / 43 %`,
+    `2/3`); numbers inside prose cells are skipped. Name = `row label / column header`. Check tables
+    (`check|value|threshold|ok`) also store threshold, ok, and the comparator when the original verdict makes it
+    unambiguous. Bold verdicts (`**2 / 3 PASS**`, `**FAIL**`) give the run verdict.
+  - `json_summary`: `summary.json`, `result.json`, `*_summary.json`, `metrics.json` = one run per file; numeric
+    leaves (max 400 per file, the rest counted as truncated), line from a position-tracking JSON scan.
+  - `thresholds_yaml`: numeric leaves of `docs/*_thresholds.yaml` with line.
+  - other parsed text (json/jsonl/txt/csv/yaml, other md): stored as text (source viewer, RAG in S3), no results.
+- **Split** (dev / heldout / practice / unknown, run may be `mixed`): keywords in filename, title and headings
+  (`held-out|heldout|held out|blind` / `\bdev\b|dev run|dev set` / `practice|not judged`).
+- **Dedup**: `fork_of` in import.yaml (humanoid2 -> humanoid): same path + blob sha -> `inherited_from`; identical
+  incident JSON -> `inherited_from`. Counts are shown with and without inherited rows.
+- **Worker**: `worker` service (same image, `nice -n 19`), repos mounted `:ro` at `/projects/<name>`; claims
+  `import_job` rows with `FOR UPDATE SKIP LOCKED`; refuses jobs while flag `importer` is off; skips a project whose
+  commit is unchanged (unless `force`); re-import = delete that project's rows + insert, in one transaction.
+  API: `POST /api/import {project|null, force}` (409 when the flag is off), `GET /api/import/jobs`.
+- **Provenance check** (`python -m roboforge.importer provenance`): for EVERY result, threshold and incident,
+  re-read the file from git at the stored commit (not from the DB copy) and check that the stored line still holds
+  the quote and the number token (`value_text`), and that the incident line parses to the same id. Target 100 %;
+  each miss is an RF incident.
+- **Tests**: throwaway git repos built inside the tests (denied / untracked / held-out data files never read; repo
+  bytes unchanged after import; non-allowlisted git subcommand refused); parser unit tests on synthetic snippets;
+  DB tests on a separate `roboforge_test` database.
+- **Report**: `docs/results/2026-12-10_s1_import.md` from the DB (counts, coverage, provenance, timings, memory).

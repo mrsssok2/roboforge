@@ -5,9 +5,11 @@ projects:
   gurdy3:    {path: ~/projects/gurdy3,    branch: main}
   gurdy4:    {path: ~/projects/gurdy4,    branch: master}
   humanoid:  {path: ~/projects/humanoid,  branch: master}
-  humanoid2: {path: ~/projects/humanoid2, branch: master}
+  humanoid2: {path: ~/projects/humanoid2, branch: master, fork_of: humanoid}   # dedup: inherited rows
 
-# Glob patterns (relative to the repo root) that may be read.
+# In Docker the repos are mounted read-only at /projects/<name> (env ROBOFORGE_PROJECTS_DIR overrides the parent dir).
+
+# Glob patterns (relative to the repo root) that may be read. `**` matches any number of directories.
 allow:
   - docs/incidents/incidents.jsonl
   - docs/incidents/*.md
