@@ -10,9 +10,9 @@ NUMBER = re.compile(r"-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][-+]?\d+)?")
 STRING = re.compile(r'"(?:[^"\\]|\\.)*"', re.S)
 
 
-def numeric_leaves(text: str) -> list[tuple[str, float, str, int]]:
-    """[(key.path, value, token as written, 1-based line)] for every number in the document."""
-    out: list[tuple[str, float, str, int]] = []
+def numeric_leaves(text: str) -> list[tuple[str, float, str, int, int]]:
+    """[(key.path, value, token as written, 1-based line, 0-based column)] for every number in the document."""
+    out: list[tuple[str, float, str, int, int]] = []
     line_starts = [0] + [m.end() for m in re.finditer(r"\n", text)]
 
     def line_of(pos: int) -> int:
@@ -65,7 +65,8 @@ def numeric_leaves(text: str) -> list[tuple[str, float, str, int]]:
             return STRING.match(text, pos).end()
         m = NUMBER.match(text, pos)
         if m:
-            out.append((path, float(m.group(0)), m.group(0), line_of(pos)))
+            ln = line_of(pos)
+            out.append((path, float(m.group(0)), m.group(0), ln, pos - line_starts[ln - 1]))
             return m.end()
         for lit in ("true", "false", "null", "NaN", "Infinity", "-Infinity"):
             if text.startswith(lit, pos):

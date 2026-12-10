@@ -8,7 +8,7 @@ from pathlib import PurePosixPath
 
 import yaml
 
-from . import ParsedResult, ParsedRun
+from . import ParsedResult, ParsedRun, quote_window
 from .jsonpos import bool_leaves, numeric_leaves
 from .split import run_split
 
@@ -25,10 +25,18 @@ def parse_summary_json(text: str, path: str, max_results: int = 400) -> ParsedRu
     run_name = str(PurePosixPath(path).parent) + "/" + PurePosixPath(path).name
     run = ParsedRun(name=run_name, split=run_split(path, "", set()), title=run_name)
     leaves = numeric_leaves(text)
-    for key, val, tok, line in leaves[:max_results]:
+    for key, val, tok, line, col in leaves[:max_results]:
+        qcol, quote = quote_window(lines[line - 1], col, tok)
         run.results.append(
             ParsedResult(
-                name=key, value=val, value_text=tok, line=line, quote=lines[line - 1], kind="json", split=run.split
+                name=key,
+                value=val,
+                value_text=tok,
+                line=line,
+                quote=quote,
+                quote_col=qcol,
+                kind="json",
+                split=run.split,
             )
         )
     run.truncated = max(0, len(leaves) - max_results)
@@ -40,8 +48,8 @@ def parse_summary_json(text: str, path: str, max_results: int = 400) -> ParsedRu
     return run
 
 
-def parse_thresholds_yaml(text: str) -> list[tuple[str, float, str, int, str]]:
-    """[(key.path, value, token, line, quote)] for numeric scalars."""
+def parse_thresholds_yaml(text: str) -> list[tuple[str, float, str, int, int, str]]:
+    """[(key.path, value, token, line, quote_col, quote)] for numeric scalars."""
     out = []
     lines = text.splitlines()
 
@@ -61,7 +69,7 @@ def parse_thresholds_yaml(text: str) -> list[tuple[str, float, str, int, str]]:
             if tok.lower() in {"nan", ".nan", "inf", ".inf"}:
                 return
             line = node.start_mark.line + 1
-            out.append((path, val, tok, line, lines[line - 1]))
+            out.append((path, val, tok, line, *quote_window(lines[line - 1], node.start_mark.column, tok)))
 
     root = yaml.compose(text)
     if root is not None:

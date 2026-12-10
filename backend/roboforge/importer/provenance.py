@@ -46,9 +46,9 @@ def check_project(session: Session, project: Project, reader: GitReader, max_mis
         src = _line(lines_of(r.source_file_id), r.line)
         if src is None:
             miss("result", r.id, r.source_file_id, r.line, "line out of range")
-        elif src != r.quote:
+        elif src[r.quote_col : r.quote_col + len(r.quote)] != r.quote:
             miss("result", r.id, r.source_file_id, r.line, "quote differs from the line in git")
-        elif r.value_text not in src:
+        elif r.value_text not in r.quote:
             miss("result", r.id, r.source_file_id, r.line, f"token {r.value_text!r} not on the line")
         elif r.threshold_text and r.threshold_text not in src:
             miss("result", r.id, r.source_file_id, r.line, f"threshold {r.threshold_text!r} not on the line")
@@ -57,7 +57,7 @@ def check_project(session: Session, project: Project, reader: GitReader, max_mis
     for t in session.scalars(select(Threshold).where(Threshold.project_id == project.id)):
         c["threshold_checked"] += 1
         src = _line(lines_of(t.source_file_id), t.line)
-        if src is None or src != t.quote or t.value_text not in src:
+        if src is None or src[t.quote_col : t.quote_col + len(t.quote)] != t.quote or t.value_text not in t.quote:
             miss("threshold", t.id, t.source_file_id, t.line, "line / token mismatch")
         else:
             c["threshold_ok"] += 1

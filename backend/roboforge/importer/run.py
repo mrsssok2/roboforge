@@ -187,7 +187,7 @@ def _parse_into(session: Session, project_id: int, sf: SourceFile, text: str) ->
         return len(incs)
     if sf.parser == "thresholds_yaml":
         rows = parse_thresholds_yaml(text)
-        for key, val, tok, line, quote in rows:
+        for key, val, tok, line, qcol, quote in rows:
             session.add(
                 Threshold(
                     project_id=project_id,
@@ -197,6 +197,7 @@ def _parse_into(session: Session, project_id: int, sf: SourceFile, text: str) ->
                     value_text=tok,
                     line=line,
                     quote=quote,
+                    quote_col=qcol,
                 )
             )
         return len(rows)
@@ -241,6 +242,7 @@ def _parse_into(session: Session, project_id: int, sf: SourceFile, text: str) ->
             context=r.context,
             line=r.line,
             quote=r.quote,
+            quote_col=r.quote_col,
         )
         for r in parsed.results
     )

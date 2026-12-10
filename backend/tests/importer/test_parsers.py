@@ -2,6 +2,7 @@
 
 import json
 
+from roboforge.importer.parsers import QUOTE_MAX, quote_window
 from roboforge.importer.parsers.incidents import parse_incidents
 from roboforge.importer.parsers.jsonpos import numeric_leaves
 from roboforge.importer.parsers.markdown import infer_comparator, parse_results_md
@@ -93,12 +94,13 @@ def test_results_md_generic_table_skips_prose_and_tracks_sections():
 def test_json_leaves_have_lines():
     text = '{\n  "can": {\n    "tries": 3,\n    "success": 2,\n    "pass": true\n  },\n  "xs": [1.5, -2e-3]\n}\n'
     leaves = numeric_leaves(text)
-    assert leaves == [
+    assert [x[:4] for x in leaves] == [
         ("can.tries", 3.0, "3", 3),
         ("can.success", 2.0, "2", 4),
         ("xs[0]", 1.5, "1.5", 7),
         ("xs[1]", -0.002, "-2e-3", 7),
     ]
+    assert [x[4] for x in leaves] == [13, 15, 9, 14]  # 0-based column of each token
     run = parse_summary_json(text, "docs/results/data/grasp/summary.json")
     assert run.verdict == "can.pass = True" and run.results[1].quote.strip() == '"success": 2,'
 
@@ -113,7 +115,7 @@ def test_summary_name_filter():
 def test_thresholds_yaml_lines():
     text = "# header\nfall:\n  max_falls: 0\n  model: g1.xml\n  tilt_rad: 0.9   # comment\nlist: [1, 2]\n"
     got = parse_thresholds_yaml(text)
-    assert [(k, v, t, ln) for k, v, t, ln, _ in got] == [
+    assert [(k, v, t, ln) for k, v, t, ln, _c, _q in got] == [
         ("fall.max_falls", 0.0, "0", 3),
         ("fall.tilt_rad", 0.9, "0.9", 5),
         ("list[0]", 1.0, "1", 6),
@@ -175,3 +177,21 @@ def test_incident_shapes_and_status():
     assert incs[1].date.isoformat() == "2026-11-27" and incs[1].evidence == [{"text": "e1"}, {"text": "e2"}]
     assert incs[2].extra_keys == ["decision"] and incs[2].line == 3
     assert errors == [(5, "bad JSON: Expecting property name enclosed in double quotes")]
+
+
+def test_single_line_json_quotes_are_bounded_windows():
+    """RF-INC-0001: a 1.5 MB one-line summary.json made every quote 1.5 MB (Postgres OOM-killed on insert)."""
+    big = '{"thresholds": {"a": 120, "b": 45}, "ticks": [' + ", ".join(f'{{"t": {i}.5}}' for i in range(20000)) + "]}"
+    run = parse_summary_json(big, "docs/results/data/x/summary.json")
+    assert len(big) > 200_000 and run.results
+    for r in run.results:
+        assert len(r.quote) <= QUOTE_MAX
+        assert big[r.quote_col : r.quote_col + len(r.quote)] == r.quote and r.value_text in r.quote
+    assert run.results[0].quote_col == 0 or "120" in run.results[0].quote
+
+
+def test_quote_window_helper():
+    line = "x" * 1000 + " 12.5 mm " + "y" * 1000
+    col, q = quote_window(line, line.index("12.5"), "12.5")
+    assert "12.5" in q and len(q) <= QUOTE_MAX and line[col : col + len(q)] == q
+    assert quote_window("| a | 3 |", 6, "3") == (0, "| a | 3 |")  # short line: whole line

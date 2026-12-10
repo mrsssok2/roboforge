@@ -98,7 +98,8 @@ class Result(Base):
     split: Mapped[str] = mapped_column(String(16), index=True)
     context: Mapped[str | None] = mapped_column(Text)
     line: Mapped[int] = mapped_column(Integer)
-    quote: Mapped[str] = mapped_column(Text)
+    quote: Mapped[str] = mapped_column(Text)  # <= 240-char window when the line is long (RF-INC-0001)
+    quote_col: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     run: Mapped[Run] = relationship(back_populates="results")
 
 
@@ -112,6 +113,7 @@ class Threshold(Base):
     value_text: Mapped[str] = mapped_column(String(64))
     line: Mapped[int] = mapped_column(Integer)
     quote: Mapped[str] = mapped_column(Text)
+    quote_col: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
 
 class Incident(Base):

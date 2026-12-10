@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from . import ParsedResult, ParsedRun
+from . import ParsedResult, ParsedRun, quote_window
 from .numbers import clean_cell, first_number, numbers_in_cell
 from .split import run_split, split_of
 
@@ -142,7 +142,8 @@ def parse_results_md(text: str, filename: str, max_results: int = 2000) -> Parse
     if len(run.results) > max_results:
         run.truncated = len(run.results) - max_results
         run.results = run.results[:max_results]
-    for r in run.results:
+    for r in run.results:  # long lines: store a bounded window, not the whole line (RF-INC-0001)
+        r.quote_col, r.quote = quote_window(r.quote, r.quote.find(r.value_text), r.value_text)
         if r.split is None:
             r.split = run.split if run.split != "mixed" else "unknown"
     return run
