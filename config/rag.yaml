@@ -5,8 +5,13 @@ seed: 1
 temperature: 0.2
 k: 8                    # sources given to the LLM (RRF top k)
 gate:                   # weak retrieval = BOTH under their minimum -> "not found in the sources", no LLM call
-  cosine_min: 0.0       # placeholder until DEV tuning
-  bm25_min: 0.0
+  # DEV retrieval pass 2026-12-12 (scripts/run_rag_eval.sh retrieval): answerable top cosine 0.711-0.834, top BM25
+  # 9.14-40.89; unanswerable 0.697-0.800 / 10.30-21.80 (overlapping). Set just under the lowest answerable values:
+  # a backstop for off-topic questions only (it refuses none of the 21 DEV questions); the LLM does the refusing.
+  cosine_min: 0.70
+  bm25_min: 9.0
 baseline:
   k: 3
-  bm25_min: 0.0         # placeholder until DEV tuning
+  # DEV: every threshold between 12.13 and 18.66 gives the best refusal correctness (17 / 21: 1 answerable refused,
+  # 3 unanswerable answered); the midpoint is used
+  bm25_min: 15.4
