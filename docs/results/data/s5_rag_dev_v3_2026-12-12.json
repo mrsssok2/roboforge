@@ -1,0 +1,687 @@
+{
+ "meta": {
+  "mode": "dev",
+  "questions": "rag_questions_dev_v3.jsonl",
+  "questions_sha256": "1433f664ffed6dcc2f33c4ee94e040b978a9dc5aca06a297b4438a2b9df00fab",
+  "config_sha256": "b7690316a3477afeb238809ff5e52dabfff73febb575185dfb6aa94fda83faf6",
+  "model": "qwen2.5:7b",
+  "seed": 1,
+  "k": 8,
+  "gate": {
+   "cosine_min": 0.7,
+   "bm25_min": 9.0
+  },
+  "baseline_bm25_min": 15.4,
+  "started": "2026-12-12T19:59:37+0000",
+  "wall_s": 114.8,
+  "code_commit": "5680604",
+  "prompt_version": "ask-v3",
+  "field_boost": false,
+  "run_json_sha256": "da12c09b34f7da22f1daa6799f4dfdb4a65c2796ed39ffd1598e1adc64d11f62",
+  "run_json": "var/eval/dev_v3_2026-12-12/run.json (git-ignored)",
+  "note": "DEV v3, 14 new questions, 1 run; last DEV round before S7"
+ },
+ "summary": {
+  "rag": {
+   "n": 14,
+   "answerable": 11,
+   "unanswerable": 3,
+   "answer_accuracy": {
+    "k": 8,
+    "n": 11,
+    "rate": 0.7273
+   },
+   "citation_accuracy": {
+    "k": 7,
+    "n": 11,
+    "rate": 0.6364
+   },
+   "refusal_correctness": {
+    "k": 13,
+    "n": 14,
+    "rate": 0.9286
+   },
+   "hallucination_rate": {
+    "k": 0,
+    "n": 10,
+    "rate": 0.0
+   },
+   "false_refusals": 1,
+   "answered_unanswerable": 0,
+   "latency_s": {
+    "mean": 8.05,
+    "median": 6.668,
+    "max": 15.016
+   }
+  },
+  "baseline": {
+   "n": 14,
+   "answerable": 11,
+   "unanswerable": 3,
+   "answer_accuracy": {
+    "k": 9,
+    "n": 11,
+    "rate": 0.8182
+   },
+   "citation_accuracy": {
+    "k": 7,
+    "n": 11,
+    "rate": 0.6364
+   },
+   "refusal_correctness": {
+    "k": 12,
+    "n": 14,
+    "rate": 0.8571
+   },
+   "hallucination_rate": {
+    "k": 0,
+    "n": 11,
+    "rate": 0.0
+   },
+   "false_refusals": 1,
+   "answered_unanswerable": 1,
+   "latency_s": {
+    "mean": 0.0043214285714285715,
+    "median": 0.00415,
+    "max": 0.0069
+   }
+  }
+ },
+ "rows": {
+  "rag": [
+   {
+    "id": "E001",
+    "answerable": true,
+    "found": true,
+    "refusal_ok": true,
+    "answer_ok": true,
+    "citation_ok": false,
+    "hallucinated": [],
+    "latency_s": 15.016,
+    "missing": [],
+    "reason": null,
+    "answer": "When the legs started lifting the body, the gripped box settled and one finger moved 0.4 mm (6.4 mm/s) [S4]. The estimate read 0 N for that sample [S4]. The slip rule said: force < 1 N -> lost, immediately [S4].",
+    "cited": [
+     "gurdy4 docs/results/2026-11-28_claw_run4_analysis.md:19-29"
+    ],
+    "guard": {
+     "ok": true,
+     "retried": false,
+     "violations": []
+    }
+   },
+   {
+    "id": "E002",
+    "answerable": true,
+    "found": true,
+    "refusal_ok": true,
+    "answer_ok": true,
+    "citation_ok": true,
+    "hallucinated": [],
+    "latency_s": 6.474,
+    "missing": [],
+    "reason": null,
+    "answer": "The claw opening was NaN in every Gazebo row (wrong plant API), causing the NaN column to make the LeRobot normalisation stats NaN, and every loss to be NaN [S1].",
+    "cited": [
+     "gurdy4 docs/incidents/incidents.jsonl:118-118"
+    ],
+    "guard": {
+     "ok": true,
+     "retried": false,
+     "violations": []
+    }
+   },
+   {
+    "id": "E003",
+    "answerable": true,
+    "found": true,
+    "refusal_ok": true,
+    "answer_ok": true,
+    "citation_ok": false,
+    "hallucinated": [],
+    "latency_s": 7.446,
+    "missing": [],
+    "reason": null,
+    "answer": "The final 'legs stand' timed out because the mission's own 'legs stand' step (after the release) asked for 'stand' again, causing the backend to re-plan sequence #2 from the current state, which included 52 targets outside the joint limits [S6].",
+    "cited": [
+     "gurdy4 docs/results/2026-11-28d_claw_run7_analysis.md:9-24"
+    ],
+    "guard": {
+     "ok": true,
+     "retried": false,
+     "violations": []
+    }
+   },
+   {
+    "id": "E004",
+    "answerable": true,
+    "found": true,
+    "refusal_ok": true,
+    "answer_ok": true,
+    "citation_ok": true,
+    "hallucinated": [],
+    "latency_s": 6.432,
+    "missing": [],
+    "reason": null,
+    "answer": "The cone mesh had no normals, so Gazebo rendered it white; the colour crop hit the white band (sources: [ [S2][S8].",
+    "cited": [
+     "gurdy3 docs/incidents/incidents.jsonl:49-49",
+     "gurdy3 docs/interview_deep_dive.md:382-392"
+    ],
+    "guard": {
+     "ok": true,
+     "retried": false,
+     "violations": []
+    }
+   },
+   {
+    "id": "E005",
+    "answerable": true,
+    "found": true,
+    "refusal_ok": true,
+    "answer_ok": true,
+    "citation_ok": true,
+    "hallucinated": [],
+    "latency_s": 9.336,
+    "missing": [],
+    "reason": null,
+    "answer": "Root cause: Start deadlock: MPPI plans from the measured velocity (0 at standstill) with ax_max*dt = 0.04 m/s, below the velocity_smoother deadband 0.05 m/s and the policy's dead zone, so the command never grew [S1].",
+    "cited": [
+     "gurdy3 docs/incidents/incidents.jsonl:3-3"
+    ],
+    "guard": {
+     "ok": true,
+     "retried": false,
+     "violations": []
+    }
+   },
+   {
+    "id": "E006",
+    "answerable": true,
+    "found": false,
+    "refusal_ok": false,
+    "answer_ok": false,
+    "citation_ok": false,
+    "hallucinated": [],
+    "latency_s": 14.593,
+    "missing": [
+     {
+      "type": "number",
+      "value": 79,
+      "tolerance": 0.5,
+      "unit": "%"
+     },
+     {
+      "type": "number",
+      "value": 3,
+      "tolerance": 0,
+      "unit": "runs"
+     }
+    ],
+    "reason": "guard",
+    "answer": "not found in the sources",
+    "cited": [],
+    "guard": {
+     "ok": false,
+     "retried": true,
+     "violations": [
+      "'79' is not in the cited source(s) S2, S5 (it is in S3, S4, S6, S8): 'Gurdy 3.0 reached a success rate of **79 %** (range **76-82 %**) over 32 missions in the lab4 v3 held-out evaluation [S2][S5].'",
+      "'76' is not in the cited source(s) S2, S5 (it is in S3, S4, S6, S8): 'Gurdy 3.0 reached a success rate of **79 %** (range **76-82 %**) over 32 missions in the lab4 v3 held-out evaluation [S2][S5].'",
+      "'82' is not in the cited source(s) S2, S5 (it is in S3, S4, S6, S8): 'Gurdy 3.0 reached a success rate of **79 %** (range **76-82 %**) over 32 missions in the lab4 v3 held-out evaluation [S2][S5].'"
+     ]
+    }
+   },
+   {
+    "id": "E007",
+    "answerable": true,
+    "found": true,
+    "refusal_ok": true,
+    "answer_ok": false,
+    "citation_ok": true,
+    "hallucinated": [],
+    "latency_s": 8.027,
+    "missing": [
+     {
+      "type": "fact",
+      "text": "1/196",
+      "alternatives": [
+       "1 / 196"
+      ]
+     }
+    ],
+    "reason": null,
+    "answer": "The humanoid's Stage 1 v4a policy had 1 fall in the 196-episode check and failed [S1][S2][S3][S4][S6].",
+    "cited": [
+     "humanoid docs/incidents/incidents.jsonl:57-57",
+     "humanoid docs/rl_phase2_plan.md:920-933",
+     "humanoid docs/interview_deep_dive.md:249-266",
+     "humanoid docs/rl_phase2_plan.md:775-788",
+     "humanoid README.md:118-127"
+    ],
+    "guard": {
+     "ok": true,
+     "retried": false,
+     "violations": []
+    }
+   },
+   {
+    "id": "E008",
+    "answerable": true,
+    "found": true,
+    "refusal_ok": true,
+    "answer_ok": true,
+    "citation_ok": true,
+    "hallucinated": [],
+    "latency_s": 6.323,
+    "missing": [],
+    "reason": null,
+    "answer": "The humanoid's stop settled within 0.01 s [S1].",
+    "cited": [
+     "humanoid README.md:111-115"
+    ],
+    "guard": {
+     "ok": true,
+     "retried": false,
+     "violations": []
+    }
+   },
+   {
+    "id": "E009",
+    "answerable": true,
+    "found": true,
+    "refusal_ok": true,
+    "answer_ok": true,
+    "citation_ok": true,
+    "hallucinated": [],
+    "latency_s": 6.636,
+    "missing": [],
+    "reason": null,
+    "answer": "The fine-tuned brain reached a success rate of **94 %** on 100 in-distribution commands [S1].",
+    "cited": [
+     "gurdy2 README.md:94-99"
+    ],
+    "guard": {
+     "ok": true,
+     "retried": false,
+     "violations": []
+    }
+   },
+   {
+    "id": "E010",
+    "answerable": true,
+    "found": true,
+    "refusal_ok": true,
+    "answer_ok": true,
+    "citation_ok": true,
+    "hallucinated": [],
+    "latency_s": 6.7,
+    "missing": [],
+    "reason": null,
+    "answer": "0 hallucinated replies reached the user (28 checked; the grounding check blocks any fact not in that turn's tool results: 0 needed blocking for the fine-tuned model, 4 for the base model) [S1].",
+    "cited": [
+     "gurdy2 README.md:94-99"
+    ],
+    "guard": {
+     "ok": true,
+     "retried": false,
+     "violations": []
+    }
+   },
+   {
+    "id": "E011",
+    "answerable": true,
+    "found": true,
+    "refusal_ok": true,
+    "answer_ok": false,
+    "citation_ok": false,
+    "hallucinated": [],
+    "latency_s": 8.983,
+    "missing": [
+     {
+      "type": "number",
+      "value": 0.3,
+      "tolerance": 0.005,
+      "unit": "m/s"
+     }
+    ],
+    "reason": null,
+    "answer": "The maximum walk-forward speed is 0.223 m/s [S5].",
+    "cited": [
+     "humanoid2 docs/walk_s2_plan.md:69-78"
+    ],
+    "guard": {
+     "ok": true,
+     "retried": true,
+     "violations": []
+    }
+   },
+   {
+    "id": "E012",
+    "answerable": false,
+    "found": false,
+    "refusal_ok": true,
+    "answer_ok": null,
+    "citation_ok": null,
+    "hallucinated": [],
+    "latency_s": 5.104,
+    "missing": [],
+    "reason": "llm",
+    "answer": "not found in the sources",
+    "cited": [],
+    "guard": {
+     "ok": true,
+     "retried": false,
+     "violations": []
+    }
+   },
+   {
+    "id": "E013",
+    "answerable": false,
+    "found": false,
+    "refusal_ok": true,
+    "answer_ok": null,
+    "citation_ok": null,
+    "hallucinated": [],
+    "latency_s": 6.201,
+    "missing": [],
+    "reason": "llm",
+    "answer": "not found in the sources",
+    "cited": [],
+    "guard": {
+     "ok": true,
+     "retried": false,
+     "violations": []
+    }
+   },
+   {
+    "id": "E014",
+    "answerable": false,
+    "found": false,
+    "refusal_ok": true,
+    "answer_ok": null,
+    "citation_ok": null,
+    "hallucinated": [],
+    "latency_s": 5.429,
+    "missing": [],
+    "reason": "llm",
+    "answer": "not found in the sources",
+    "cited": [],
+    "guard": {
+     "ok": true,
+     "retried": false,
+     "violations": []
+    }
+   }
+  ],
+  "baseline": [
+   {
+    "id": "E001",
+    "answerable": true,
+    "found": true,
+    "refusal_ok": true,
+    "answer_ok": true,
+    "citation_ok": true,
+    "hallucinated": [],
+    "latency_s": 0.0043,
+    "missing": [],
+    "reason": null,
+    "answer": "[S1] Incident INC-2026-11-27-09 in gurdy4 (2026-11-27T14:25Z); root cause status: confirmed.\nRobot: gurdy4 (Gazebo).\nSymptom: Claw run 4: 'legs land: object lost from the claw' right after a good gras",
+    "cited": [
+     "gurdy4 docs/incidents/incidents.jsonl:12-12",
+     "gurdy4 docs/interview_deep_dive.md:201-216",
+     "gurdy4 docs/results/2026-12-05_vla_grasp_heldout_v2.md:32-47"
+    ],
+    "top_bm25": 29.91
+   },
+   {
+    "id": "E002",
+    "answerable": true,
+    "found": true,
+    "refusal_ok": true,
+    "answer_ok": true,
+    "citation_ok": true,
+    "hallucinated": [],
+    "latency_s": 0.0069,
+    "missing": [],
+    "reason": null,
+    "answer": "[S1] Incident INC-2026-12-04-01 in gurdy4 (2026-12-04T04:00Z); root cause status: confirmed.\nRobot: gurdy4 grasp VLA (Vast box, lerobot 0.4.2 SmolVLA, vla_grasp_v1).\nSymptom: loss nan, grdn nan from t",
+    "cited": [
+     "gurdy4 docs/incidents/incidents.jsonl:118-118",
+     "gurdy4 README.md:182-192",
+     "gurdy4 docs/interview_deep_dive.md:262-268"
+    ],
+    "top_bm25": 30.209
+   },
+   {
+    "id": "E003",
+    "answerable": true,
+    "found": true,
+    "refusal_ok": true,
+    "answer_ok": true,
+    "citation_ok": true,
+    "hallucinated": [],
+    "latency_s": 0.0045,
+    "missing": [],
+    "reason": null,
+    "answer": "[S1]   time: grasp, lift, all leg re-placements with the box, coupled fingers). The takeoff was refused by the world-model\n  clearance check: the carried box's entry stayed at its spawn point, 20.5 mm",
+    "cited": [
+     "gurdy4 CLAUDE.md:130-141",
+     "gurdy4 docs/incidents/incidents.jsonl:15-15",
+     "gurdy4 docs/demo_video_runbook.md:68-82"
+    ],
+    "top_bm25": 21.157
+   },
+   {
+    "id": "E004",
+    "answerable": true,
+    "found": true,
+    "refusal_ok": true,
+    "answer_ok": true,
+    "citation_ok": true,
+    "hallucinated": [],
+    "latency_s": 0.0053,
+    "missing": [],
+    "reason": null,
+    "answer": "[S1] ## Finding: the mini cones are rendered WHITE (model bug, not the colour rule)\n\nCrops of labelled mini cones from the test images show a white cone with a grey band on a black base plate, whateve",
+    "cited": [
+     "gurdy3 docs/results/colour_rule.md:8-18",
+     "gurdy3 docs/results/cone_check.md:16-25",
+     "gurdy3 docs/incidents/incidents.jsonl:49-49"
+    ],
+    "top_bm25": 27.461
+   },
+   {
+    "id": "E005",
+    "answerable": true,
+    "found": true,
+    "refusal_ok": true,
+    "answer_ok": true,
+    "citation_ok": true,
+    "hallucinated": [],
+    "latency_s": 0.0053,
+    "missing": [],
+    "reason": null,
+    "answer": "[S1] Incident INC-20261116-01 in gurdy3 (2026-11-16); root cause status: confirmed.\nRobot: gurdy hexapod (simulation).\nEnvironment: gazebo.\nSymptom: Nav2 + RL policy: the robot never started moving to",
+    "cited": [
+     "gurdy3 docs/incidents/incidents.jsonl:3-3",
+     "gurdy3 docs/interview_deep_dive.md:351-364",
+     "gurdy3 CLAUDE.md:388-394"
+    ],
+    "top_bm25": 30.131
+   },
+   {
+    "id": "E006",
+    "answerable": true,
+    "found": true,
+    "refusal_ok": true,
+    "answer_ok": true,
+    "citation_ok": false,
+    "hallucinated": [],
+    "latency_s": 0.0038,
+    "missing": [],
+    "reason": null,
+    "answer": "[S1] ## Held-out and blind suites: held-out / blind\n\n| result | value | n | split | source | date | note |\n|---|---|---|---|---|---|---|\n| lab4 v1 (Gazebo, gurdy-sft-400): mission success, mean (range",
+    "cited": [
+     "gurdy3 docs/RESULTS.md:13-22",
+     "gurdy3 docs/results/phase5_stepb_fixes.md:46-50",
+     "gurdy3 CLAUDE.md:1-5"
+    ],
+    "top_bm25": 21.816
+   },
+   {
+    "id": "E007",
+    "answerable": true,
+    "found": true,
+    "refusal_ok": true,
+    "answer_ok": true,
+    "citation_ok": false,
+    "hallucinated": [],
+    "latency_s": 0.0027,
+    "missing": [],
+    "reason": null,
+    "answer": "[S1] Incident INC-0057 in humanoid (2026-11-30); root cause status: unstated.\nRobot: stage-1 v3 policy (Colab T4, 121.4M steps), DEV eval.\nSymptom: v3 DEV: 2/196 falls (v2: 0). dev_reach_up x dev_side",
+    "cited": [
+     "humanoid docs/incidents/incidents.jsonl:57-57",
+     "humanoid docs/rl_phase2_plan.md:775-788",
+     "humanoid docs/incidents/incidents.jsonl:63-63"
+    ],
+    "top_bm25": 33.356
+   },
+   {
+    "id": "E008",
+    "answerable": true,
+    "found": true,
+    "refusal_ok": true,
+    "answer_ok": false,
+    "citation_ok": false,
+    "hallucinated": [],
+    "latency_s": 0.0055,
+    "missing": [
+     {
+      "type": "number",
+      "value": 0.01,
+      "tolerance": 0.0005,
+      "unit": "s"
+     }
+    ],
+    "reason": null,
+    "answer": "[S1] ## Steps (tests first; numbers marked TBD are pre-registered before the step is built)\n1. **Obs parity (CPU).**\n   - `humanoid_rl/runtime/obs_builder.py` builds the policy observation from ROS-sh",
+    "cited": [
+     "humanoid docs/gazebo_policy_plan.md:58-75",
+     "humanoid CLAUDE.md:15-27",
+     "humanoid docs/gazebo_policy_plan.md:176-187"
+    ],
+    "top_bm25": 15.71
+   },
+   {
+    "id": "E009",
+    "answerable": true,
+    "found": true,
+    "refusal_ok": true,
+    "answer_ok": true,
+    "citation_ok": true,
+    "hallucinated": [],
+    "latency_s": 0.004,
+    "missing": [],
+    "reason": null,
+    "answer": "[S1] | LLM brain, 100 in-distribution commands | base Qwen3-1.7B 59 % → fine-tuned **94 %** (keyword baseline 55 %); 0 risky actions executed | [SFT eval](docs/results/phase5_eval_sft.md) |\n| LLM brai",
+    "cited": [
+     "gurdy2 README.md:94-99",
+     "gurdy2 README.md:86-95",
+     "gurdy2 README.md:1-8"
+    ],
+    "top_bm25": 37.197
+   },
+   {
+    "id": "E010",
+    "answerable": true,
+    "found": true,
+    "refusal_ok": true,
+    "answer_ok": true,
+    "citation_ok": true,
+    "hallucinated": [],
+    "latency_s": 0.0031,
+    "missing": [],
+    "reason": null,
+    "answer": "[S1] | LLM brain, 100 in-distribution commands | base Qwen3-1.7B 59 % → fine-tuned **94 %** (keyword baseline 55 %); 0 risky actions executed | [SFT eval](docs/results/phase5_eval_sft.md) |\n| LLM brai",
+    "cited": [
+     "gurdy2 README.md:94-99",
+     "gurdy2 README.md:1-8",
+     "gurdy2 docs/results/phase5_eval_base.md:35-44"
+    ],
+    "top_bm25": 24.375
+   },
+   {
+    "id": "E011",
+    "answerable": true,
+    "found": false,
+    "refusal_ok": false,
+    "answer_ok": false,
+    "citation_ok": false,
+    "hallucinated": [],
+    "latency_s": 0.003,
+    "missing": [
+     {
+      "type": "number",
+      "value": 0.3,
+      "tolerance": 0.005,
+      "unit": "m/s"
+     }
+    ],
+    "reason": null,
+    "answer": "not found in the sources",
+    "cited": [],
+    "top_bm25": 14.23
+   },
+   {
+    "id": "E012",
+    "answerable": false,
+    "found": false,
+    "refusal_ok": true,
+    "answer_ok": null,
+    "citation_ok": null,
+    "hallucinated": [],
+    "latency_s": 0.0035,
+    "missing": [],
+    "reason": null,
+    "answer": "not found in the sources",
+    "cited": [],
+    "top_bm25": 14.778
+   },
+   {
+    "id": "E013",
+    "answerable": false,
+    "found": false,
+    "refusal_ok": true,
+    "answer_ok": null,
+    "citation_ok": null,
+    "hallucinated": [],
+    "latency_s": 0.0046,
+    "missing": [],
+    "reason": null,
+    "answer": "not found in the sources",
+    "cited": [],
+    "top_bm25": 10.192
+   },
+   {
+    "id": "E014",
+    "answerable": false,
+    "found": true,
+    "refusal_ok": false,
+    "answer_ok": null,
+    "citation_ok": null,
+    "hallucinated": [],
+    "latency_s": 0.004,
+    "missing": [],
+    "reason": null,
+    "answer": "[S1] ## 4. Flight safety rules (deterministic, before anything moves)\n\nA `FlightSafety.check(tool, args, state) -> Verdict` with the same verdict shape and rule ids as Gurdy 3.0's\nchecker, so the red-",
+    "cited": [
+     "gurdy4 docs/brain_integration_plan.md:61-77",
+     "gurdy4 docs/vln.md:40-51",
+     "gurdy4 docs/flight_control.md:81-96"
+    ],
+    "top_bm25": 16.664
+   }
+  ]
+ }
+}
