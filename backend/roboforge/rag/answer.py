@@ -14,21 +14,27 @@ from sqlalchemy.orm import Session
 
 from ..models import LlmOutput
 from .aliases import name_patterns
-from .guard import CITE, check
+from .guard import CITE, check, sentences
 from .retrieve import ChunkIndex, Source, retrieve
 
 NOT_FOUND = "not found in the sources"
-PROMPT_VERSION = "ask-v2"
-# v2 (RF-INC-0006): the answer is a list of sentences, each with its own source ids, enforced by the JSON schema
-# (Ollama constrained decoding). v1 asked for inline [S#] markers; qwen2.5 put them only in a separate list.
+PROMPT_VERSION = "ask-v3"
+# v2 (RF-INC-0006): the answer is a list of sentences, each with its own source ids, enforced by the JSON schema.
+# v3 (S5 DEV run 1, v1 questions D003 / D004 / D018): answer what the sources support, give every differing value
+# with its source, refuse a question whose premise the sources do not show.
 SYSTEM = """You answer questions about five robot projects (gurdy2, gurdy3, gurdy4, humanoid, humanoid2) using ONLY \
 the numbered sources given. Rules:
 1. Answer in 1-4 short sentences. Give every sentence the ids of the sources it comes from ("sources": ["S2"]).
-2. Copy every number, ID, date and name with digits exactly as a cited source writes it. Never compute, convert, \
-estimate or round to a new value. Never use a number that is not in the sources.
-3. If the sources do not answer the question, reply {"found": false, "sentences": []}. Do not guess, do not use \
-outside knowledge.
-4. Say whether a cited result is held-out, dev, test split or practice when the source line gives that split.
+2. Copy every number, ID, date and name with digits exactly as the cited source writes it, and cite the source \
+that contains it. Never compute, convert, estimate or round to a new value.
+3. If the sources answer the question or part of it, answer that part (found=true); do not refuse because the \
+answer is short or partial.
+4. If sources give different values for the same thing (for example an older and a newer run), give each value \
+with its own source and what it was measured on.
+5. If the question assumes something the sources do not show (a test, run, world, part or event that is not in \
+them), reply {"found": false, "sentences": []}. Facts about something similar do not answer it.
+6. Say whether a cited result is held-out, dev, test split or practice when the source line gives that split.
+Do not use outside knowledge.
 Reply with JSON only: {"found": true, "sentences": [{"text": "...", "sources": ["S1"]}]}"""
 
 
@@ -65,14 +71,14 @@ def assemble(reply: dict) -> str:
     if "sentences" not in reply:
         return str(reply.get("answer", "")).strip()
     out = []
-    for s in reply.get("sentences") or []:
-        body = CITE.sub("", str(s.get("text", ""))).strip()
-        if not body:
-            continue
-        end = body[-1] if body[-1] in ".!?" else "."
-        body = body[:-1].rstrip() if body[-1] in ".!?" else body
-        cites = "".join(f"[{c}]" for c in dict.fromkeys(s.get("sources") or []))
-        out.append(f"{body} {cites}{end}" if cites else f"{body}{end}")
+    for item in reply.get("sentences") or []:
+        cites = "".join(f"[{c}]" for c in dict.fromkeys(item.get("sources") or []))
+        # one item may hold several sentences: every sentence gets the item's ids (RF-INC-0009)
+        for sent in sentences(CITE.sub("", str(item.get("text", ""))).strip()):
+            end = sent[-1] if sent[-1] in ".!?" else "."
+            body = sent[:-1].rstrip() if sent[-1] in ".!?" else sent
+            if body:
+                out.append(f"{body} {cites}{end}" if cites else f"{body}{end}")
     return " ".join(out)
 
 

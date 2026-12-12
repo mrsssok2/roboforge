@@ -92,5 +92,7 @@ def check(answer: str, sources: dict[int, str], ignore: list[re.Pattern] = ()) -
         for tok in numbers_in(plain):
             if not any(_present(tok, sources[c], nums[c]) for c in cited):
                 cs = ", ".join(f"S{c}" for c in cited)
-                violations.append(f"{tok!r} is not in the cited source(s) {cs}: {sent!r}")
+                elsewhere = [f"S{i}" for i in sources if i not in cited and _present(tok, sources[i], nums[i])]
+                where = f"it is in {', '.join(elsewhere)}" if elsewhere else "it is in none of the sources"
+                violations.append(f"{tok!r} is not in the cited source(s) {cs} ({where}): {sent!r}")
     return violations

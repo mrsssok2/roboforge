@@ -123,3 +123,13 @@ def test_sentence_shape_gets_inline_citations(session):
     f = format_for(3)
     assert f["properties"]["sentences"]["items"]["properties"]["sources"]["items"]["enum"] == ["S1", "S2", "S3"]
     assert f["required"] == ["found", "sentences"]
+
+
+def test_multi_sentence_item_cites_every_sentence():
+    from roboforge.rag.answer import assemble
+
+    reply = {
+        "found": True,
+        "sentences": [{"text": "Robot: gurdy4. Symptom: refused at 1494 MB. Root cause: RAM.", "sources": ["S1"]}],
+    }
+    assert assemble(reply) == "Robot: gurdy4 [S1]. Symptom: refused at 1494 MB [S1]. Root cause: RAM [S1]."

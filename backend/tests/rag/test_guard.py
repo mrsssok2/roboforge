@@ -70,3 +70,10 @@ def test_project_names_are_not_numbers():
 
     assert check("Gurdy 4.0 passed 2 / 3 [S1].", SRC) != []
     assert check("Gurdy 4.0 passed 2 / 3 [S1].", SRC, ignore=[re.compile(r"\bgurdy\s*4(?:\.0)?\b", re.I)]) == []
+
+
+def test_violation_says_where_the_number_is():
+    v = check("Stop latency median 0.73 s [S1].", SRC)
+    assert any("it is in S2" in x for x in v), v
+    v = check("It reached 94 % [S1].", SRC)
+    assert any("in none of the sources" in x for x in v), v
