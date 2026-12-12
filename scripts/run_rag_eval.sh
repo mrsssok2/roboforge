@@ -19,6 +19,7 @@ fi
 extra=()
 [ "$mode" = heldout ] && extra=(--pins eval/heldout/PINS --frozen config/rag.frozen)
 [ -n "$out" ] && mkdir -p "$out" && extra+=(--out "/repo/$out")
+[ -n "${SEEDS:-}" ] && extra+=(--seeds "$SEEDS")   # e.g. SEEDS=1,2,3: all seeds in one GPU-lock batch
 docker run --rm -u "$(id -u):$(id -g)" --memory 1g --network roboforge_default --env-file .env \
   -e HOME=/tmp -e PYTHONPATH=/repo/backend -e ROBOFORGE_CONFIG_DIR=/repo/config -e ROBOFORGE_MODEL_DIR=/models \
   -e ROBOFORGE_EMBED_THREADS=2 -e POSTGRES_HOST=db -e ROBOFORGE_LLM_BRIDGE_URL=http://host.docker.internal:8765 \

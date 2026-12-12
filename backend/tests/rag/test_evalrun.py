@@ -97,3 +97,43 @@ def test_retrieval_scores_only(session, tmp_path):
     rows = evalrun.retrieval_scores(session, qs, HashEmbedder())
     assert [r["id"] for r in rows] == ["D001", "D002"] and rows[0]["gold_rank"] == 1 and rows[1]["gold_rank"] is None
     assert rows[0]["top_bm25"] > rows[1]["top_bm25"]
+
+
+def test_seeds_run_in_one_batch(session, tmp_path, monkeypatch):
+    """--seeds 1,2,3: ONE bridge batch (lock taken once), one run file per seed, each with its own seed."""
+    import roboforge.llm.client as client_mod
+
+    corpus(session)
+    qs = write_set(tmp_path, [Q1, Q2], "dev.jsonl")
+    batches, seeds_seen = [], []
+
+    class FakeClient:
+        def batch(self, owner, model, timeout=60):
+            from contextlib import contextmanager
+
+            @contextmanager
+            def cm():
+                batches.append(owner)
+
+                class B:
+                    def generate(self, messages, seed=None, temperature=0.2, fmt=None):
+                        seeds_seen.append(seed)
+                        reply = {"found": False, "sentences": []}
+                        return {"ok": True, "message": json.dumps(reply), "timings": {"wall_s": 0.1}}
+
+                yield B()
+
+            return cm()
+
+    monkeypatch.setattr(client_mod, "BridgeClient", FakeClient)
+    monkeypatch.setenv("ROBOFORGE_EMBEDDER", "hash")
+    from roboforge.embed import jobs
+
+    jobs.get_embedder.cache_clear()
+    out = tmp_path / "out"
+    assert evalrun.main(["dev", str(qs), "--out", str(out), "--seeds", "1,2,3"]) == 0
+    jobs.get_embedder.cache_clear()
+    assert batches == ["roboforge:eval-dev"]
+    assert sorted(p.name for p in out.iterdir()) == ["run_seed1.json", "run_seed2.json", "run_seed3.json"]
+    assert [json.loads((out / f"run_seed{s}.json").read_text())["meta"]["seed"] for s in (1, 2, 3)] == [1, 2, 3]
+    assert set(seeds_seen) <= {1, 2, 3}

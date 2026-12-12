@@ -125,6 +125,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("questions", type=Path)
     ap.add_argument("--out", type=Path)
     ap.add_argument("--seed", type=int)
+    ap.add_argument("--seeds", help="comma list, e.g. 1,2,3: all seeds in ONE GPU-lock batch")
     ap.add_argument("--pins", type=Path)
     ap.add_argument("--frozen", type=Path)
     a = ap.parse_args(argv)
@@ -150,42 +151,57 @@ def main(argv: list[str] | None = None) -> int:
             for r in retrieval_scores(session, qs, embedder, k=cfg.k, field_boost=cfg.field_boost):
                 print(json.dumps(r))
             return 0
-        seed = a.seed if a.seed is not None else cfg.seed
-        meta = {
+        if a.seeds:
+            seeds = [int(x) for x in a.seeds.split(",")]
+        else:
+            seeds = [a.seed if a.seed is not None else cfg.seed]
+        base_meta = {
             "mode": a.mode,
             "questions": a.questions.name,
             "questions_sha256": _sha(a.questions),
             "config_sha256": cfg.sha256,
             "model": cfg.model,
-            "seed": seed,
             "k": cfg.k,
             "gate": vars(cfg.gate),
             "baseline_bm25_min": cfg.baseline_bm25_min,
-            "started": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+            "field_boost": cfg.field_boost,
+            "seeds_in_batch": seeds,
         }
-        t0 = time.monotonic()
+        results = []
+        t_batch = time.monotonic()
         client = BridgeClient()
+        # ONE bridge batch for all seeds: the GPU lock is taken once, the model stays loaded, stop + release at the end
         with client.batch(owner=f"roboforge:eval-{a.mode}", model=cfg.model) as b:
 
             def llm(messages, s):
                 return b.generate(messages, seed=s, temperature=cfg.temperature, fmt=format_for(cfg.k))
 
-            res = run(
-                session,
-                qs,
-                embedder,
-                llm=llm,
-                model=cfg.model,
-                seed=seed,
-                gate=cfg.gate,
-                k=cfg.k,
-                baseline_threshold=cfg.baseline_bm25_min,
-                baseline_k=cfg.baseline_k,
-            )
-        meta["wall_s"] = round(time.monotonic() - t0, 1)
+            for seed in seeds:
+                meta = {**base_meta, "seed": seed, "started": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
+                t0 = time.monotonic()
+                res = run(
+                    session,
+                    qs,
+                    embedder,
+                    llm=llm,
+                    model=cfg.model,
+                    seed=seed,
+                    gate=cfg.gate,
+                    k=cfg.k,
+                    baseline_threshold=cfg.baseline_bm25_min,
+                    baseline_k=cfg.baseline_k,
+                    field_boost=cfg.field_boost,
+                )
+                meta["wall_s"] = round(time.monotonic() - t0, 1)
+                results.append((seed, meta, res))
+        batch_wall = round(time.monotonic() - t_batch, 1)
     a.out.mkdir(parents=True, exist_ok=True)
-    (a.out / "run.json").write_text(json.dumps({"meta": meta, **res}, indent=1))
-    print(json.dumps({"meta": meta, "rag": res["rag"]["summary"], "baseline": res["baseline"]["summary"]}, indent=1))
+    for seed, meta, res in results:
+        name = "run.json" if len(results) == 1 else f"run_seed{seed}.json"
+        (a.out / name).write_text(json.dumps({"meta": {**meta, "batch_wall_s": batch_wall}, **res}, indent=1))
+        print(
+            json.dumps({"meta": meta, "rag": res["rag"]["summary"], "baseline": res["baseline"]["summary"]}, indent=1)
+        )
     return 0
 
 
