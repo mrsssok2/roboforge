@@ -1,0 +1,7 @@
+# How people name the projects in questions -> project filter (S5 retrieval). Regexes, matched case-insensitively.
+# humanoid must not match humanoid2 ("humanoid 2", "humanoid v2", "second humanoid").
+gurdy2:    ['\bgurdy[\s_-]*2(?:\.0)?\b', '\bgurdy[\s_-]*two\b']
+gurdy3:    ['\bgurdy[\s_-]*3(?:\.0)?\b', '\bgurdy[\s_-]*three\b']
+gurdy4:    ['\bgurdy[\s_-]*4(?:\.0)?\b', '\bgurdy[\s_-]*four\b']
+humanoid2: ['\bhumanoid[\s_-]*(?:2|v2|two)\b', '\bsecond humanoid\b']
+humanoid:  ['\bhumanoid(?![\s_-]*(?:2|v2|two)\b)']

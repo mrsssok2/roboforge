@@ -60,7 +60,7 @@ class LockSession:
                 "bash",
                 "-c",
                 'source "$RF_LOCK_SCRIPT" && gpu_lock_acquire "$1" "$2" && echo ACQUIRED'
-                ' && read -r _; gpu_lock_release',
+                " && read -r _; gpu_lock_release",
                 "roboforge-bridge",
                 owner,
                 str(timeout),
