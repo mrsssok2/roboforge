@@ -1,0 +1,5 @@
+b7690316a3477afeb238809ff5e52dabfff73febb575185dfb6aa94fda83faf6  config/rag.yaml
+# FROZEN 2026-12-12 for S7 (user decision: freeze after the DEV v3 run whatever the result; no more tuning rounds).
+# code measured on DEV v3: commit 5680604; prompt ask-v3; model qwen2.5:7b; k 8; gate cosine 0.70 / bm25 9.0;
+# baseline bm25_min 15.4; field_boost off. S7 runs the held-out set at this code with this config (3 runs, seeds
+# 1, 2, 3). evalrun refuses held-out mode if config/rag.yaml no longer matches the first line.
