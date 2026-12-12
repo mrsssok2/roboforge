@@ -9,3 +9,4 @@ node_modules/
 frontend/coverage/
 *.egg-info/
 build/
+var/

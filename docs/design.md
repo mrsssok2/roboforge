@@ -225,7 +225,7 @@ before run 1), reported as mean, range, and every failure with its root cause (i
 Not run / limits are listed in the report.
 
 ## 11. Stages (each: plan shown -> approval -> build -> tests -> local commit)
-Status: S0 done 2026-12-09; S1 + S2 + S3 + S4 done 2026-12-10 (docs/results/2026-12-10_s1_import.md, _s2_dashboard.md, _s3_embeddings_incidents.md, _s4_whatif.md); S5 waits for the independent RAG held-out set.
+Status: S0 done 2026-12-09; S1 + S2 + S3 + S4 done 2026-12-10 (docs/results/2026-12-10_s1_import.md, _s2_dashboard.md, _s3_embeddings_incidents.md, _s4_whatif.md); S5 in progress (approved 2026-12-12).
 | stage | content | exit check |
 |---|---|---|
 | S0 | repo skeleton (backend/, frontend/, config/flags.yaml + flag test, scripts/gpu_lock.sh copy + test, import.yaml, docs/incidents/incidents.jsonl), Docker Compose (postgres+pgvector, api, worker, web), GitHub Actions CI (pytest, vitest, lint). No Ollama work (D4) | `docker compose up` healthy; CI green locally (act not needed: same commands) |
@@ -409,3 +409,27 @@ Adapters chosen from what the S1 import yields (DB survey 2026-12-10):
   highlighted, one accent colour, text contrast >= 4.5:1 (checked by a test), coloured split tags with text,
   wider layout, phone width (sidebar becomes a top bar). Presentation only, so not behind a flag; every new DATA
   view (cards, charts, feed, progress, last updated) is behind its flag and shows nothing when the flag is off.
+
+### S5 Ask RoboForge (approved 2026-12-12)
+Gate checked 2026-12-12 without opening the set: 57a0424 adds only `eval/heldout/PINS` + `eval/heldout/rag_questions_v1.jsonl`;
+`sha256sum -c eval/heldout/PINS` OK; unchanged since. Decisions (user): own BM25 for the keyword side AND the
+baseline; DEV set ~20 questions committed alone before any tuning; Ask on the WSL host only if the container cannot
+reach the bridge (checked 2026-12-12: a container on `roboforge_default` reaches a server bound to WSL 127.0.0.1 via
+`host.docker.internal`, so Ask stays in the API container); batch runs take the GPU lock ONCE and keep the model
+loaded for the whole batch, then `ollama stop` + release; interactive calls keep `keep_alive: 0`.
+- **LLM bridge** `backend/roboforge/llm/bridge.py` (stdlib only, runs on the WSL host, 127.0.0.1:8765): holds the
+  shared lock through a bash child that sources `scripts/gpu_lock.sh` (`gpu_lock_acquire OWNER TIMEOUT`; closing
+  its stdin releases); Ollama via `curl.exe` (body on stdin) and `ollama.exe stop`. Interactive: lock timeout 20 s
+  -> "GPU busy (held by ...)". Batch: `/batch/start` -> `/batch/generate`... -> `/batch/end`; an idle batch is
+  ended after 30 min so a crashed runner never keeps the GPU. One LLM call at a time. Every call logged (model,
+  seed, mode, lock owner, durations) to `var/llm_bridge.jsonl` (git-ignored).
+- **Retrieval** `backend/roboforge/rag/`: own BM25 (Okapi, k1 1.2, b 0.75) + bge-small cosine, RRF k=60, top 8,
+  project aliases (`config/project_aliases.yaml`), humanoid2 inherited copies dropped unless humanoid2 is named,
+  each source carries its split. Weak-retrieval gate tuned on DEV only.
+- **Generation**: qwen2.5:7b, temperature 0.2, seed, JSON `{found, answer, citations}`, cached in `llm_output`.
+- **Guard**: cited ids exist, a citation per sentence, every number / ID in the answer appears in a cited source;
+  one retry with the violations, then "not found in the sources".
+- **Baseline**: same BM25, top 3 passages, refusal under a DEV-tuned score threshold.
+- **Eval** `eval/run_rag.py` (dev | heldout; heldout refuses unless PINS matches, tree clean, config frozen; S7 only).
+- **Flags**: `ask_rag` (page + `/api/ask`), new `llm_bridge` (any LLM call). Order: bridge, DEV set (alone),
+  retrieval + baseline, generation + guard, eval runner, Ask page, 1 dev run (lock free, no Gazebo), report.
