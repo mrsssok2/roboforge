@@ -11,6 +11,7 @@ const ITEMS = [
   },
   { href: "/incidents", label: "Incidents", match: (p: string) => p.startsWith("/incidents") },
   { href: "/whatif", label: "What-if Lab", match: (p: string) => p.startsWith("/whatif") },
+  { href: "/ask", label: "Ask", match: (p: string) => p.startsWith("/ask") },
 ];
 
 /** Reads the URL; on dynamic routes it suspends during prerender, so the Sidebar wraps it in Suspense. */
@@ -27,9 +28,6 @@ export function NavLinks({ path }: { path: string | null }) {
           {i.label}
         </Link>
       ))}
-      <span className="soon" title="RAG question answering starts at stage S5">
-        Ask <small>S5, not built</small>
-      </span>
     </nav>
   );
 }

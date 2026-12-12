@@ -27,7 +27,7 @@ describe("timeAgo", () => {
 });
 
 describe("Sidebar", () => {
-  it("highlights the section of the current page and marks Ask as not built", () => {
+  it("highlights the section of the current page and links Ask", () => {
     render(<ActiveNav />);
     const nav = screen.getByRole("navigation", { name: "main" });
     expect(
@@ -40,8 +40,8 @@ describe("Sidebar", () => {
         .getByRole("link", { name: /projects/i })
         .getAttribute("aria-current"),
     ).toBeNull();
-    expect(within(nav).getByText(/ask/i).closest("a")).toBeNull();
-    expect(within(nav).getByText(/S5, not built/)).toBeTruthy();
+    expect(within(nav).getByRole("link", { name: "Ask" }).getAttribute("href")).toBe("/ask");
+    expect(within(nav).queryByText(/not built/)).toBeNull();
   });
 });
 

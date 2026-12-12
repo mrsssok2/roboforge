@@ -1,4 +1,11 @@
-export const SPLITS = ["dev", "heldout", "test_split", "practice", "mixed", "unknown"] as const;
+export const SPLITS = [
+  "dev",
+  "heldout",
+  "test_split",
+  "practice",
+  "mixed",
+  "unknown",
+] as const;
 export type Split = (typeof SPLITS)[number];
 export const SPLIT_LABEL: Record<Split, string> = {
   dev: "Dev",
@@ -21,7 +28,13 @@ export const SPLIT_HELP: Record<Split, string> = {
   unknown: "no split stated in the committed files",
 };
 
-export type SourceRef = { project: string; path: string; line: number | null; commit: string; url: string };
+export type SourceRef = {
+  project: string;
+  path: string;
+  line: number | null;
+  commit: string;
+  url: string;
+};
 
 export type ProjectSummary = {
   name: string;
@@ -54,7 +67,12 @@ export type RunSummary = {
   source: SourceRef;
 };
 
-export type RunList = { project: string; total: number; counts: Record<Split, number>; items: RunSummary[] };
+export type RunList = {
+  project: string;
+  total: number;
+  counts: Record<Split, number>;
+  items: RunSummary[];
+};
 
 export type ResultRow = {
   id: number;
@@ -94,7 +112,12 @@ export type SourceFile = {
   reason: string | null;
 };
 
-export const ROOT_CAUSE_STATUSES = ["confirmed", "partial", "not_confirmed", "unstated"] as const;
+export const ROOT_CAUSE_STATUSES = [
+  "confirmed",
+  "partial",
+  "not_confirmed",
+  "unstated",
+] as const;
 export type RootCauseStatus = (typeof ROOT_CAUSE_STATUSES)[number];
 
 export type IncidentBrief = {
@@ -113,7 +136,11 @@ export type IncidentBrief = {
   similarity?: number;
   score?: number;
 };
-export type IncidentList = { total: number; items: IncidentBrief[]; search: string | null };
+export type IncidentList = {
+  total: number;
+  items: IncidentBrief[];
+  search: string | null;
+};
 export type IncidentDetail = IncidentBrief & {
   env: string | null;
   evidence: unknown;
@@ -121,11 +148,25 @@ export type IncidentDetail = IncidentBrief & {
   test_added: string | null;
   logs: unknown;
   extra: Record<string, unknown>;
-  inherited_from: { id: number; project: string; ext_id: string; source: SourceRef } | null;
+  inherited_from: {
+    id: number;
+    project: string;
+    ext_id: string;
+    source: SourceRef;
+  } | null;
   group_id: number | null;
 };
-export type SimilarList = { incident: number; model: string | null; items: IncidentBrief[] };
-export type TimelineBucket = { week: string; project: string; status: RootCauseStatus; count: number };
+export type SimilarList = {
+  incident: number;
+  model: string | null;
+  items: IncidentBrief[];
+};
+export type TimelineBucket = {
+  week: string;
+  project: string;
+  status: RootCauseStatus;
+  count: number;
+};
 export type Timeline = { buckets: TimelineBucket[]; undated: number };
 export type IncidentGroup = {
   id: number;
@@ -169,7 +210,10 @@ export type WhatifOutput = {
   family: string | null;
   parity: { ok: boolean; failures: { item: string; reason: string }[] };
   verdict: { original: string | null; rescored: string | null; note?: string };
-  thresholds: Record<string, { original: unknown; whatif: unknown; used: boolean }>;
+  thresholds: Record<
+    string,
+    { original: unknown; whatif: unknown; used: boolean }
+  >;
   changed: Record<string, { original: unknown; whatif: unknown }>;
   unused_thresholds: string[];
   items: WhatifItem[];
@@ -250,3 +294,57 @@ export type Status = {
   running: RunningJob | null;
   projects: { name: string; commit: string; imported_at: string }[];
 };
+
+/** One retrieved source of an Ask RoboForge answer (backend rag/retrieve.py Source + its [S#] id). */
+export type AskSource = {
+  id: string;
+  chunk_id: number;
+  project: string;
+  path: string;
+  line_start: number;
+  line_end: number;
+  heading: string | null;
+  text: string;
+  kind: string;
+  split: string | null;
+  commit: string;
+  also_in: string[];
+  score: number;
+};
+
+export type AskResponse = {
+  question: string;
+  found: boolean;
+  answer: string;
+  reason: "weak_retrieval" | "llm" | "guard" | null;
+  cited: AskSource[];
+  sources: AskSource[];
+  guard: { ok: boolean; retried: boolean; violations: string[] } | null;
+  retrieval: {
+    top_bm25: number;
+    top_cosine: number;
+    projects: string[] | null;
+  };
+  model: string;
+  prompt_version: string;
+  latency_s: number;
+  llm_s: number;
+  cached: boolean;
+};
+
+export type AskError = {
+  found: false;
+  error: string;
+  message: string;
+  answer: null;
+  reason: "error";
+};
+
+export function sourceUrl(s: {
+  project: string;
+  path: string;
+  commit: string;
+  line_start: number;
+}): string {
+  return `/source/${encodeURIComponent(s.project)}/${s.path.split("/").map(encodeURIComponent).join("/")}?commit=${s.commit}#L${s.line_start}`;
+}
