@@ -79,7 +79,9 @@ def config(c: Cfg) -> dict:
 
 @router.post("", dependencies=[Depends(require_flag("llm_bridge"))])
 def ask(body: AskIn, session: DB, idx: Index, embedder: Embedder, llm: LLM, c: Cfg):
-    out = Answerer(llm, model=c.model, seed=c.seed, gate=c.gate, k=c.k).answer(session, idx, body.question, embedder)
+    out = Answerer(llm, model=c.model, seed=c.seed, gate=c.gate, k=c.k, field_boost=c.field_boost).answer(
+        session, idx, body.question, embedder
+    )
     return JSONResponse(out, status_code=503 if out.get("reason") == "error" else 200)
 
 

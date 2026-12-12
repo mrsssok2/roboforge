@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from ..models import LlmOutput
 from .aliases import name_patterns
-from .guard import CITE, check, sentences
+from .guard import CITE, check, question_patterns, sentences
 from .retrieve import ChunkIndex, Source, retrieve
 
 NOT_FOUND = "not found in the sources"
@@ -108,9 +108,17 @@ def user_prompt(question: str, sources: list[Source]) -> str:
 
 class Answerer:
     def __init__(
-        self, llm: Callable[[list[dict], int], dict], model: str, seed: int, gate: Gate, cache: bool = True, k: int = 8
+        self,
+        llm: Callable[[list[dict], int], dict],
+        model: str,
+        seed: int,
+        gate: Gate,
+        cache: bool = True,
+        k: int = 8,
+        field_boost: bool = False,
     ):
         self.llm, self.model, self.seed, self.gate, self.cache, self.k = llm, model, seed, gate, cache, k
+        self.field_boost = field_boost
 
     def _key(self, messages: list[dict]) -> str:
         raw = json.dumps([self.model, self.seed, PROMPT_VERSION, messages], sort_keys=True)
@@ -140,7 +148,7 @@ class Answerer:
 
     def answer(self, session: Session, idx: ChunkIndex, question: str, embedder) -> dict:
         t0 = time.monotonic()
-        ret = retrieve(session, idx, question, embedder, k=self.k)
+        ret = retrieve(session, idx, question, embedder, k=self.k, field_boost=self.field_boost)
         sources = ret.sources
         base = {
             "question": question,
@@ -164,6 +172,7 @@ class Answerer:
         if not sources or self.gate.weak(ret.top_cosine, ret.top_bm25):
             return done(found=False, answer=NOT_FOUND, reason="weak_retrieval")
         by_id = {n: s.text for n, s in enumerate(sources, 1)}
+        ignore = name_patterns() + question_patterns(question)
         messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user_prompt(question, sources)}]
         violations: list[str] = []
         cached_all = True
@@ -198,7 +207,7 @@ class Answerer:
                         guard={"ok": True, "retried": attempt == 1, "violations": []},
                     )
                 text = assemble(reply)
-                violations = check(text, by_id, ignore=name_patterns()) if text else ["empty answer"]
+                violations = check(text, by_id, ignore=ignore) if text else ["empty answer"]
                 if not violations:
                     used = sorted({int(c) for c in CITE.findall(text)})
                     cited = [{"id": f"S{n}", **sources[n - 1].as_dict()} for n in used]

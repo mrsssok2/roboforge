@@ -115,3 +115,20 @@ def test_baseline_returns_top3_or_refuses(session):
     assert out["answer"].startswith("[S1]")
     none = baseline_answer(session, idx, "zebra giraffe", threshold=0.5)
     assert none == {"found": False, "answer": "not found in the sources", "sources": [], "top_bm25": 0.0}
+
+
+def test_field_boost_lifts_a_chunk_whose_heading_matches(session):
+    add(
+        session,
+        "gurdy4",
+        "docs/results/a.md",
+        "general notes about many things and other things",
+        heading="Selection: det_v9",
+    )
+    for i in range(6):
+        add(session, "gurdy4", f"docs/results/n{i}.md", f"selection selection notes {i} about det_v9 maybe")
+    session.commit()
+    idx = ChunkIndex.load(session)
+    plain = [s.path for s in retrieve(session, idx, "gurdy4 Selection det_v9", E, k=8).sources]
+    boosted = [s.path for s in retrieve(session, idx, "gurdy4 Selection det_v9", E, k=8, field_boost=True).sources]
+    assert boosted.index("docs/results/a.md") < plain.index("docs/results/a.md")

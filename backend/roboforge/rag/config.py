@@ -20,6 +20,7 @@ class RagConfig:
     gate: Gate
     baseline_k: int
     baseline_bm25_min: float
+    field_boost: bool
     sha256: str
 
 
@@ -35,5 +36,6 @@ def load_rag_config() -> RagConfig:
         gate=Gate(float(c["gate"]["cosine_min"]), float(c["gate"]["bm25_min"])),
         baseline_k=int(c["baseline"]["k"]),
         baseline_bm25_min=float(c["baseline"]["bm25_min"]),
+        field_boost=bool(c.get("retrieval", {}).get("field_boost", False)),
         sha256=hashlib.sha256(raw).hexdigest(),
     )

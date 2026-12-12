@@ -102,3 +102,11 @@ def test_project_names_are_not_hallucinated_numbers():
     assert r["hallucinated"] == []  # same name rule as the guard (RF-INC-0008)
     r = score_one(q, {"found": True, "answer": "Gurdy 4.0 passed 9 / 9 [S1].", "cited": [src()]})
     assert r["hallucinated"] == ["9/9"]
+
+
+def test_question_identifiers_are_not_hallucinations():
+    q = {**ANS_Q, "question": "How did the lab4 v3 runs go in Phase 4?", "must_include": []}
+    r = score_one(q, {"found": True, "answer": "In lab4 v3 (Phase 4) held-out 2 / 3 passed [S1].", "cited": [src()]})
+    assert r["hallucinated"] == []
+    r = score_one(q, {"found": True, "answer": "In lab5 2 / 3 passed [S1].", "cited": [src()]})
+    assert r["hallucinated"] == ["lab5"]

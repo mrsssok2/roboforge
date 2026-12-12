@@ -77,3 +77,22 @@ def test_violation_says_where_the_number_is():
     assert any("it is in S2" in x for x in v), v
     v = check("It reached 94 % [S1].", SRC)
     assert any("in none of the sources" in x for x in v), v
+
+
+def test_identifiers_and_named_numbers_from_the_question_are_not_checked():
+    from roboforge.rag.guard import question_patterns
+
+    qp = question_patterns("What was the median stop latency in the lab4 v3 runs of Phase 4, run 7?")
+    assert check("In lab4 v3 the median stop latency was 0.73 s [S2].", SRC, ignore=qp) == []
+    assert check("In Phase 4 the fall rate was 0.625 [S1].", SRC, ignore=qp) == []
+    assert check("Run 7 had a fall rate of 0.625 [S1].", SRC, ignore=qp) == []
+    # an identifier the question did NOT name is still checked
+    assert check("In lab5 the latency was 0.73 s [S2].", SRC, ignore=qp)
+
+
+def test_plain_numbers_from_the_question_stay_strictly_checked():
+    from roboforge.rag.guard import question_patterns
+
+    qp = question_patterns("Did the fine-tuned model reach 94 % or 7 of 8?")
+    assert check("It reached 94 % [S1].", SRC, ignore=qp)
+    assert check("It passed 7 of 8 [S1].", SRC, ignore=qp)

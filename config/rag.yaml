@@ -4,6 +4,11 @@ model: qwen2.5:7b
 seed: 1
 temperature: 0.2
 k: 8                    # sources given to the LLM (RRF top k)
+retrieval:
+  # fix 3 (built, OFF): a third RRF list = BM25 over path + heading only. DEV v2 retrieval pass 2026-12-12 (CPU,
+  # 24 answerable): gold in top 8 off 20/24 (MRR@30 0.615), on 16/24 (0.268). Field weighting inside the main BM25
+  # (not built) was also measured: weight 2 20/24 (0.589), weight 3 20/24 (0.571). No variant helped.
+  field_boost: false
 gate:                   # weak retrieval = BOTH under their minimum -> "not found in the sources", no LLM call
   # DEV retrieval pass 2026-12-12 (scripts/run_rag_eval.sh retrieval): answerable top cosine 0.711-0.834, top BM25
   # 9.14-40.89; unanswerable 0.697-0.800 / 10.30-21.80 (overlapping). Set just under the lowest answerable values:

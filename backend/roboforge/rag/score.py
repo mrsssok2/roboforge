@@ -15,7 +15,7 @@ import re
 import statistics
 
 from .aliases import name_patterns
-from .guard import numbers_in
+from .guard import numbers_in, question_patterns
 
 NUM = re.compile(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?")
 
@@ -48,11 +48,12 @@ def _gold_match(c: dict, g: dict) -> bool:
     return not ranges or any(a <= c["line_end"] and c["line_start"] <= b for a, b in ranges)
 
 
-def _unsupported(answer: str, cited: list[dict]) -> list[str]:
+def _unsupported(answer: str, cited: list[dict], question: str = "") -> list[str]:
     texts = " \n".join(c["text"] for c in cited)
     have = set(numbers_in(texts))
     low = texts.lower()
-    for rx in name_patterns():  # "Gurdy 4.0" is a name, not a measured number (same rule as the guard)
+    # "Gurdy 4.0", and names the question gave ("lab4", "Phase 4"), are not measured numbers (same rules as the guard)
+    for rx in name_patterns() + question_patterns(question):
         answer = rx.sub(" ", answer)
     out = []
     for tok in numbers_in(answer):
@@ -78,7 +79,7 @@ def score_one(q: dict, out: dict) -> dict:
         }
     else:
         r |= {"answer_ok": None, "missing": [], "citation_ok": None, "citation_precision": None}
-    r["hallucinated"] = _unsupported(answer, cited) if found else []
+    r["hallucinated"] = _unsupported(answer, cited, q.get("question", "")) if found else []
     r["latency_s"] = out.get("latency_s")
     return r
 

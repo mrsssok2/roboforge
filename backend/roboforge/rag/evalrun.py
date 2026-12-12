@@ -67,11 +67,11 @@ def check_heldout(questions: Path, pins: Path, config: Path, frozen: Path) -> No
         raise Refused("config/rag.yaml changed after the freeze")
 
 
-def retrieval_scores(session: Session, qs: list[dict], embedder, k: int = 8) -> list[dict]:
+def retrieval_scores(session: Session, qs: list[dict], embedder, k: int = 8, field_boost: bool = False) -> list[dict]:
     idx = ChunkIndex.load(session)
     rows = []
     for q in qs:
-        r = retrieve(session, idx, q["question"], embedder, k=k)
+        r = retrieve(session, idx, q["question"], embedder, k=k, field_boost=field_boost)
         rank = next(
             (n for n, s in enumerate(r.sources, 1) if any(_gold_match(s.as_dict(), g) for g in q["gold_sources"])), None
         )
@@ -100,9 +100,10 @@ def run(
     k: int,
     baseline_threshold: float,
     baseline_k: int,
+    field_boost: bool = False,
 ) -> dict:
     idx = ChunkIndex.load(session)
-    answerer = Answerer(llm, model=model, seed=seed, gate=gate, cache=False, k=k)
+    answerer = Answerer(llm, model=model, seed=seed, gate=gate, cache=False, k=k, field_boost=field_boost)
     out = {"rag": {"rows": []}, "baseline": {"rows": []}}
     for q in qs:
         o = answerer.answer(session, idx, q["question"], embedder)
@@ -146,7 +147,7 @@ def main(argv: list[str] | None = None) -> int:
     embedder = get_embedder()
     with Session(get_engine()) as session:
         if a.mode == "retrieval":
-            for r in retrieval_scores(session, qs, embedder, k=cfg.k):
+            for r in retrieval_scores(session, qs, embedder, k=cfg.k, field_boost=cfg.field_boost):
                 print(json.dumps(r))
             return 0
         seed = a.seed if a.seed is not None else cfg.seed

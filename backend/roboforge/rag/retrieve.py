@@ -65,6 +65,8 @@ class ChunkIndex:
     def __init__(self, rows: list[Source], vectors: np.ndarray, signature: tuple):
         self.rows, self.vectors, self.signature = rows, vectors, signature
         self.bm25 = BM25([f"{r.path} {r.heading or ''} {r.text}" for r in rows])
+        # field index (fix 3, S5): path + heading only; a third ranked list in the fusion when field_boost is on
+        self.bm25_fields = BM25([f"{r.path} {r.heading or ''}" for r in rows])
 
     @classmethod
     def load(cls, session: Session) -> ChunkIndex:
@@ -120,7 +122,13 @@ def embed_query(embedder, question: str) -> np.ndarray:
 
 
 def retrieve(
-    session: Session, idx: ChunkIndex, question: str, embedder, k: int = 8, n_candidates: int = 50
+    session: Session,
+    idx: ChunkIndex,
+    question: str,
+    embedder,
+    k: int = 8,
+    n_candidates: int = 50,
+    field_boost: bool = False,
 ) -> Retrieval:
     projects = projects_named(question)
     allowed = idx.allowed(projects)
@@ -128,7 +136,10 @@ def retrieve(
     sims = idx.vectors @ embed_query(embedder, question) if len(idx.rows) else np.zeros(0)
     cand = np.arange(len(idx.rows)) if allowed is None else np.array(sorted(allowed), dtype=int)
     vec_rank = cand[np.argsort(-sims[cand], kind="stable")][:n_candidates] if len(cand) else []
-    fused = rrf([[i for i, _ in bm], [int(i) for i in vec_rank]])[:k]
+    lists = [[i for i, _ in bm], [int(i) for i in vec_rank]]
+    if field_boost:
+        lists.append([i for i, _ in idx.bm25_fields.search(question, n_candidates, allowed)])
+    fused = rrf(lists)[:k]
     sources = []
     for i, score in fused:
         r = idx.rows[i]

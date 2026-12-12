@@ -52,6 +52,28 @@ def numbers_in(text: str) -> list[str]:
     return out
 
 
+NAMED = re.compile(
+    r"\b(?:phase|stage|run|round|step|section|part|version|suite|test|room|world|mission|session|seed|trial|"
+    r"episode|batch|level|iteration|cycle)\s*#?\s*(\d+(?:\.\d+)?)\b",
+    re.I,
+)
+
+
+def question_patterns(question: str) -> list[re.Pattern]:
+    """Names the QUESTION gave that contain digits: identifiers (lab4, v4a, det_v1_s, INC-0093, dates) and named
+    numbers ("Phase 4", "run 7"). An answer may repeat them without the cited passage repeating them (RF-INC-0010).
+    Plain numbers from the question (94 %, 7 of 8) are NOT included: measured values stay strictly checked."""
+    q = CITE.sub(" ", question)
+    pats = []
+    for tok in numbers_in(q):
+        if not PLAIN.fullmatch(tok) and "/" not in tok:
+            pats.append(re.compile(rf"(?<![\w-]){re.escape(tok)}(?![\w-])", re.I))
+    for m in NAMED.finditer(q):
+        word = m.group(0)[: m.start(1) - m.start(0)].rstrip(" #").strip()
+        pats.append(re.compile(rf"\b{re.escape(word)}\s*#?\s*{re.escape(m.group(1))}\b", re.I))
+    return pats
+
+
 def _source_numbers(src: str) -> set[str]:
     return set(numbers_in(src))
 
