@@ -1,6 +1,7 @@
 """S5 Ask API: flags, answer with provenance, GPU busy -> 503, baseline without the LLM."""
 
 import json
+from dataclasses import replace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -9,6 +10,8 @@ from rag.test_retrieve import corpus
 from roboforge.api import ask as ask_api
 from roboforge.embed.embedder import HashEmbedder
 from roboforge.main import app
+from roboforge.rag.answer import Gate
+from roboforge.rag.config import load_rag_config
 
 Q = {"question": "How many held-out v3 claw tries passed in Gurdy 4.0?"}
 
@@ -18,6 +21,9 @@ def client(session):
     corpus(session)
     ask_api._index = None
     app.dependency_overrides[ask_api.get_query_embedder] = lambda: HashEmbedder()
+    # the real config/rag.yaml thresholds are tuned for bge-small; the hash test embedder scores lower
+    real = load_rag_config()
+    app.dependency_overrides[ask_api.get_rag_config] = lambda: replace(real, gate=Gate(0.0, 0.0), baseline_bm25_min=0.5)
     yield TestClient(app)
     app.dependency_overrides.clear()
     ask_api._index = None

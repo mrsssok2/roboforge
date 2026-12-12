@@ -14,7 +14,7 @@ from ..embed.jobs import get_embedder
 from ..llm.client import BridgeClient, BridgeError
 from ..rag.answer import FORMAT, PROMPT_VERSION, Answerer
 from ..rag.baseline import baseline_answer
-from ..rag.config import load_rag_config
+from ..rag.config import RagConfig, load_rag_config
 from ..rag.retrieve import ChunkIndex
 from .deps import get_session, require_flag
 
@@ -37,8 +37,14 @@ def get_query_embedder():
     return get_embedder()
 
 
-def get_llm():
-    cfg = load_rag_config()
+def get_rag_config() -> RagConfig:
+    return load_rag_config()
+
+
+Cfg = Annotated[RagConfig, Depends(get_rag_config)]
+
+
+def get_llm(cfg: Cfg):
     client = BridgeClient()
 
     def call(messages, seed):
@@ -60,8 +66,7 @@ class AskIn(BaseModel):
 
 
 @router.get("/config")
-def config() -> dict:
-    c = load_rag_config()
+def config(c: Cfg) -> dict:
     return {
         "model": c.model,
         "seed": c.seed,
@@ -73,13 +78,11 @@ def config() -> dict:
 
 
 @router.post("", dependencies=[Depends(require_flag("llm_bridge"))])
-def ask(body: AskIn, session: DB, idx: Index, embedder: Embedder, llm: LLM):
-    c = load_rag_config()
+def ask(body: AskIn, session: DB, idx: Index, embedder: Embedder, llm: LLM, c: Cfg):
     out = Answerer(llm, model=c.model, seed=c.seed, gate=c.gate, k=c.k).answer(session, idx, body.question, embedder)
     return JSONResponse(out, status_code=503 if out.get("reason") == "error" else 200)
 
 
 @router.post("/baseline")
-def baseline(body: AskIn, session: DB, idx: Index) -> dict:
-    c = load_rag_config()
+def baseline(body: AskIn, session: DB, idx: Index, c: Cfg) -> dict:
     return baseline_answer(session, idx, body.question, threshold=c.baseline_bm25_min, k=c.baseline_k)
