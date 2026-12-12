@@ -225,7 +225,7 @@ before run 1), reported as mean, range, and every failure with its root cause (i
 Not run / limits are listed in the report.
 
 ## 11. Stages (each: plan shown -> approval -> build -> tests -> local commit)
-Status: S0 done 2026-12-09; S1 + S2 + S3 + S4 done 2026-12-10 (docs/results/2026-12-10_s1_import.md, _s2_dashboard.md, _s3_embeddings_incidents.md, _s4_whatif.md); S5 in progress (approved 2026-12-12).
+Status: S0 done 2026-12-09; S1 + S2 + S3 + S4 done 2026-12-10 (docs/results/2026-12-10_s1_import.md, _s2_dashboard.md, _s3_embeddings_incidents.md, _s4_whatif.md); S5 built 2026-12-12, 1 DEV run reported (docs/results/2026-12-12_s5_rag_dev.md: RAG answer accuracy 8/15, baseline 13/15 on DEV); held-out not run (S7).
 | stage | content | exit check |
 |---|---|---|
 | S0 | repo skeleton (backend/, frontend/, config/flags.yaml + flag test, scripts/gpu_lock.sh copy + test, import.yaml, docs/incidents/incidents.jsonl), Docker Compose (postgres+pgvector, api, worker, web), GitHub Actions CI (pytest, vitest, lint). No Ollama work (D4) | `docker compose up` healthy; CI green locally (act not needed: same commands) |

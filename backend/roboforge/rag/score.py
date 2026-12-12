@@ -14,6 +14,7 @@ from __future__ import annotations
 import re
 import statistics
 
+from .aliases import name_patterns
 from .guard import numbers_in
 
 NUM = re.compile(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?")
@@ -51,6 +52,8 @@ def _unsupported(answer: str, cited: list[dict]) -> list[str]:
     texts = " \n".join(c["text"] for c in cited)
     have = set(numbers_in(texts))
     low = texts.lower()
+    for rx in name_patterns():  # "Gurdy 4.0" is a name, not a measured number (same rule as the guard)
+        answer = rx.sub(" ", answer)
     out = []
     for tok in numbers_in(answer):
         if tok in have or ("/" not in tok and not tok.replace(".", "").isdigit() and tok.lower() in low):

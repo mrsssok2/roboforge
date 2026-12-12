@@ -94,3 +94,11 @@ def test_aggregate_counts_every_question():
     assert a["hallucination_rate"] == {"k": 1, "n": 2, "rate": 0.5}  # over answers given (found)
     assert a["false_refusals"] == 1 and a["answered_unanswerable"] == 1
     assert a["latency_s"] == {"mean": pytest.approx(1.875), "median": 1.5, "max": 4.0}
+
+
+def test_project_names_are_not_hallucinated_numbers():
+    q = {**ANS_Q, "must_include": []}
+    r = score_one(q, {"found": True, "answer": "Gurdy 4.0 passed 2 / 3 held-out [S1].", "cited": [src()]})
+    assert r["hallucinated"] == []  # same name rule as the guard (RF-INC-0008)
+    r = score_one(q, {"found": True, "answer": "Gurdy 4.0 passed 9 / 9 [S1].", "cited": [src()]})
+    assert r["hallucinated"] == ["9/9"]
