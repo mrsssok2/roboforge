@@ -12,7 +12,9 @@ if [ "$mode" != retrieval ]; then
   [ -n "$(git status --porcelain)" ] && { echo "refused: commit first (working tree not clean)"; exit 1; }
   [ "$lock" = free ] || { echo "refused: GPU $lock"; exit 1; }
   if ps -eo cmd | grep -E "gz sim|gzserver|ign gazebo" | grep -vq grep; then echo "refused: a Gazebo run is active"; exit 1; fi
-  scripts/llm_bridge.sh status | head -1 | grep -q running || { echo "refused: start the bridge (scripts/llm_bridge.sh start)"; exit 1; }
+  # no `| grep -q` under pipefail: grep exits at the first match and the writer's SIGPIPE fails the pipe (RF-INC-0007)
+  bridge=$(scripts/llm_bridge.sh status)
+  [[ $bridge == running* ]] || { echo "refused: start the bridge (scripts/llm_bridge.sh start)"; exit 1; }
 fi
 extra=()
 [ "$mode" = heldout ] && extra=(--pins eval/heldout/PINS --frozen config/rag.frozen)
