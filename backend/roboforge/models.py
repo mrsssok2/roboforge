@@ -241,3 +241,18 @@ class WhatifRun(Base):
     parity_ok: Mapped[bool] = mapped_column(Boolean)
     output: Mapped[dict] = mapped_column(JSONB)
     label: Mapped[str] = mapped_column(Text, default=WHATIF_LABEL, server_default=WHATIF_LABEL)
+
+
+class LlmOutput(Base):
+    """Cache + audit of one Ask RoboForge LLM call (S5). key = sha256(model, seed, prompt version, messages)."""
+
+    __tablename__ = "llm_output"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    created: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    key: Mapped[str] = mapped_column(String(64), unique=True)
+    model: Mapped[str] = mapped_column(String(64))
+    seed: Mapped[int] = mapped_column(Integer)
+    prompt_version: Mapped[str] = mapped_column(String(32))
+    question: Mapped[str] = mapped_column(Text)
+    output: Mapped[str] = mapped_column(Text)  # raw model message
+    timings: Mapped[dict] = mapped_column(JSONB, default=dict)

@@ -8,6 +8,8 @@ import urllib.error
 import urllib.request
 from contextlib import contextmanager
 
+# Ollama defaults to a short context; 8 sources of ~1k chars + rules need ~4k tokens
+NUM_CTX = 8192
 DEFAULT_URL = os.environ.get("ROBOFORGE_LLM_BRIDGE_URL", "http://host.docker.internal:8765")
 
 
@@ -45,7 +47,7 @@ class BridgeClient:
                 "model": model,
                 "messages": messages,
                 "format": fmt,
-                "options": {"seed": seed, "temperature": temperature},
+                "options": {"seed": seed, "temperature": temperature, "num_ctx": NUM_CTX},
             },
         )
 
@@ -66,7 +68,7 @@ class BridgeClient:
                         "model": model,
                         "messages": messages,
                         "format": fmt,
-                        "options": {"seed": seed, "temperature": temperature},
+                        "options": {"seed": seed, "temperature": temperature, "num_ctx": NUM_CTX},
                     },
                 )
 
