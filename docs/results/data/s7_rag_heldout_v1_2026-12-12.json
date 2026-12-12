@@ -1,0 +1,284 @@
+{
+ "meta": {
+  "mode": "heldout",
+  "questions": "rag_questions_v1.jsonl",
+  "questions_sha256": "20b276569561ee20ab04b1be638824cdb9bd871e595c75ab68ff9d9d5701096c",
+  "config_sha256": "b7690316a3477afeb238809ff5e52dabfff73febb575185dfb6aa94fda83faf6",
+  "model": "qwen2.5:7b",
+  "k": 8,
+  "gate": {
+   "cosine_min": 0.7,
+   "bm25_min": 9.0
+  },
+  "baseline_bm25_min": 15.4,
+  "field_boost": false,
+  "seeds_in_batch": [
+   1,
+   2,
+   3
+  ],
+  "batch_wall_s": 1559.9,
+  "code_commit": "d7e65c8 (system code = frozen 5680604; harness --seeds added before the runs)",
+  "freeze_commit": "663c38c",
+  "run_files": {
+   "1": {
+    "path": "var/eval/s7_heldout_v1_2026-12-12/run_seed1.json (git-ignored)",
+    "sha256": "b9acc322a64b6c2b3b33f5f3a6aaff336634c83987e47dd9a599204c2eb4227e",
+    "started": "2026-12-12T20:09:35+0000",
+    "wall_s": 529.3
+   },
+   "2": {
+    "path": "var/eval/s7_heldout_v1_2026-12-12/run_seed2.json (git-ignored)",
+    "sha256": "992e7fe0951f8690f5d1c6ebbb00c6dc98fbe28f4049e1e58fc55ed89405524f",
+    "started": "2026-12-12T20:18:24+0000",
+    "wall_s": 504.5
+   },
+   "3": {
+    "path": "var/eval/s7_heldout_v1_2026-12-12/run_seed3.json (git-ignored)",
+    "sha256": "6ad1f678c106a4c61cf8271c6c1ad874d72ba12632403114430c97c1566a4d6d",
+    "started": "2026-12-12T20:26:48+0000",
+    "wall_s": 525.4
+   }
+  },
+  "note": "held-out v1 S7, 3 runs in ONE GPU-lock batch; ids and scores only (no question / answer text). Set is SPENT."
+ },
+ "per_seed": {
+  "1": {
+   "rag": {
+    "n": 58,
+    "answerable": 42,
+    "unanswerable": 16,
+    "answer_accuracy": {
+     "k": 25,
+     "n": 42,
+     "rate": 0.5952
+    },
+    "citation_accuracy": {
+     "k": 23,
+     "n": 42,
+     "rate": 0.5476
+    },
+    "refusal_correctness": {
+     "k": 54,
+     "n": 58,
+     "rate": 0.931
+    },
+    "hallucination_rate": {
+     "k": 0,
+     "n": 38,
+     "rate": 0.0
+    },
+    "false_refusals": 4,
+    "answered_unanswerable": 0,
+    "latency_s": {
+     "mean": 9.065431034482758,
+     "median": 8.5345,
+     "max": 36.077
+    }
+   },
+   "baseline": {
+    "n": 58,
+    "answerable": 42,
+    "unanswerable": 16,
+    "answer_accuracy": {
+     "k": 31,
+     "n": 42,
+     "rate": 0.7381
+    },
+    "citation_accuracy": {
+     "k": 25,
+     "n": 42,
+     "rate": 0.5952
+    },
+    "refusal_correctness": {
+     "k": 48,
+     "n": 58,
+     "rate": 0.8276
+    },
+    "hallucination_rate": {
+     "k": 0,
+     "n": 46,
+     "rate": 0.0
+    },
+    "false_refusals": 3,
+    "answered_unanswerable": 7,
+    "latency_s": {
+     "mean": 0.009303448275862068,
+     "median": 0.0064,
+     "max": 0.1403
+    }
+   }
+  },
+  "2": {
+   "rag": {
+    "n": 58,
+    "answerable": 42,
+    "unanswerable": 16,
+    "answer_accuracy": {
+     "k": 27,
+     "n": 42,
+     "rate": 0.6429
+    },
+    "citation_accuracy": {
+     "k": 24,
+     "n": 42,
+     "rate": 0.5714
+    },
+    "refusal_correctness": {
+     "k": 54,
+     "n": 58,
+     "rate": 0.931
+    },
+    "hallucination_rate": {
+     "k": 0,
+     "n": 40,
+     "rate": 0.0
+    },
+    "false_refusals": 3,
+    "answered_unanswerable": 1,
+    "latency_s": {
+     "mean": 8.608189655172414,
+     "median": 7.660500000000001,
+     "max": 36.475
+    }
+   },
+   "baseline": {
+    "n": 58,
+    "answerable": 42,
+    "unanswerable": 16,
+    "answer_accuracy": {
+     "k": 31,
+     "n": 42,
+     "rate": 0.7381
+    },
+    "citation_accuracy": {
+     "k": 25,
+     "n": 42,
+     "rate": 0.5952
+    },
+    "refusal_correctness": {
+     "k": 48,
+     "n": 58,
+     "rate": 0.8276
+    },
+    "hallucination_rate": {
+     "k": 0,
+     "n": 46,
+     "rate": 0.0
+    },
+    "false_refusals": 3,
+    "answered_unanswerable": 7,
+    "latency_s": {
+     "mean": 0.012389655172413793,
+     "median": 0.005549999999999999,
+     "max": 0.2115
+    }
+   }
+  },
+  "3": {
+   "rag": {
+    "n": 58,
+    "answerable": 42,
+    "unanswerable": 16,
+    "answer_accuracy": {
+     "k": 24,
+     "n": 42,
+     "rate": 0.5714
+    },
+    "citation_accuracy": {
+     "k": 22,
+     "n": 42,
+     "rate": 0.5238
+    },
+    "refusal_correctness": {
+     "k": 53,
+     "n": 58,
+     "rate": 0.9138
+    },
+    "hallucination_rate": {
+     "k": 1,
+     "n": 39,
+     "rate": 0.0256
+    },
+    "false_refusals": 4,
+    "answered_unanswerable": 1,
+    "latency_s": {
+     "mean": 8.972913793103448,
+     "median": 7.8309999999999995,
+     "max": 36.614
+    }
+   },
+   "baseline": {
+    "n": 58,
+    "answerable": 42,
+    "unanswerable": 16,
+    "answer_accuracy": {
+     "k": 31,
+     "n": 42,
+     "rate": 0.7381
+    },
+    "citation_accuracy": {
+     "k": 25,
+     "n": 42,
+     "rate": 0.5952
+    },
+    "refusal_correctness": {
+     "k": 48,
+     "n": 58,
+     "rate": 0.8276
+    },
+    "hallucination_rate": {
+     "k": 0,
+     "n": 46,
+     "rate": 0.0
+    },
+    "false_refusals": 3,
+    "answered_unanswerable": 7,
+    "latency_s": {
+     "mean": 0.011,
+     "median": 0.009049999999999999,
+     "max": 0.0785
+    }
+   }
+  }
+ },
+ "categories": [
+  "failure instances by category (3 seeds):",
+  "   24  answered, must_include missing: fact",
+  "   22  answer ok, no cited source is gold",
+  "    9  answered, must_include missing: number",
+  "    8  refused: guard, wrong source id (number in another retrieved source)",
+  "    6  answered, must_include missing: fact+number",
+  "    3  refused: guard, number in none of the sources",
+  "    2  answered an unanswerable question",
+  "    1  number not in cited sources",
+  "questions failing in all 3 seeds: 23 | in 1-2 seeds: 3",
+  "  H001 {1: ['answered, must_include missing: number'], 2: ['answered, must_include missing: number'], 3: ['answered, must_include missing: number']}",
+  "  H005 {1: ['answered, must_include missing: fact+number'], 2: ['answered, must_include missing: fact+number'], 3: ['answered, must_include missing: fact+number']}",
+  "  H006 {1: ['refused: guard, number in none of the sources'], 2: ['answered, must_include missing: fact'], 3: ['answered, must_include missing: fact']}",
+  "  H007 {1: ['answered, must_include missing: fact'], 2: ['answered, must_include missing: fact'], 3: ['answered, must_include missing: fact']}",
+  "  H010 {1: ['answer ok, no cited source is gold'], 2: ['answer ok, no cited source is gold'], 3: ['answer ok, no cited source is gold']}",
+  "  H012 {1: ['answered, must_include missing: fact'], 2: ['answered, must_include missing: fact'], 3: ['answered, must_include missing: fact']}",
+  "  H013 {1: ['answer ok, no cited source is gold'], 2: ['answer ok, no cited source is gold'], 3: ['answer ok, no cited source is gold']}",
+  "  H015 {1: ['answered, must_include missing: fact'], 2: ['answered, must_include missing: fact'], 3: ['answered, must_include missing: fact']}",
+  "  H017 {1: ['answer ok, no cited source is gold'], 2: ['answer ok, no cited source is gold'], 3: ['answer ok, no cited source is gold']}",
+  "  H020 {1: ['answered, must_include missing: fact'], 2: ['refused: guard, number in none of the sources'], 3: ['answered, must_include missing: fact', 'number not in cited sources']}",
+  "  H022 {3: ['refused: guard, wrong source id (number in another retrieved source)']}",
+  "  H023 {1: ['answer ok, no cited source is gold'], 2: ['answer ok, no cited source is gold'], 3: ['answer ok, no cited source is gold']}",
+  "  H026 {1: ['answer ok, no cited source is gold'], 2: ['answer ok, no cited source is gold'], 3: ['answer ok, no cited source is gold']}",
+  "  H027 {1: ['answer ok, no cited source is gold'], 2: ['answer ok, no cited source is gold'], 3: ['answer ok, no cited source is gold']}",
+  "  H031 {1: ['answered, must_include missing: fact'], 2: ['answered, must_include missing: fact'], 3: ['answered, must_include missing: fact']}",
+  "  H032 {1: ['answered, must_include missing: number'], 2: ['answered, must_include missing: number'], 3: ['answered, must_include missing: number']}",
+  "  H034 {1: ['answered, must_include missing: number'], 2: ['answered, must_include missing: number'], 3: ['answered, must_include missing: number']}",
+  "  H036 {1: ['refused: guard, number in none of the sources'], 3: ['refused: guard, wrong source id (number in another retrieved source)']}",
+  "  H040 {1: ['answered, must_include missing: fact'], 2: ['answered, must_include missing: fact'], 3: ['answered, must_include missing: fact']}",
+  "  H041 {1: ['refused: guard, wrong source id (number in another retrieved source)'], 2: ['refused: guard, wrong source id (number in another retrieved source)'], 3: ['refused: guard, wrong source id (number in another retrieved source)']}",
+  "  H042 {1: ['answered, must_include missing: fact'], 2: ['answered, must_include missing: fact'], 3: ['answered, must_include missing: fact']}",
+  "  H045 {1: ['answered, must_include missing: fact'], 2: ['answer ok, no cited source is gold'], 3: ['answered, must_include missing: fact']}",
+  "  H046 {1: ['answer ok, no cited source is gold'], 2: ['answer ok, no cited source is gold'], 3: ['answer ok, no cited source is gold']}",
+  "  H047 {2: ['answered an unanswerable question'], 3: ['answered an unanswerable question']}",
+  "  H049 {1: ['answered, must_include missing: fact+number'], 2: ['answered, must_include missing: fact+number'], 3: ['answered, must_include missing: fact+number']}",
+  "  H055 {1: ['refused: guard, wrong source id (number in another retrieved source)'], 2: ['refused: guard, wrong source id (number in another retrieved source)'], 3: ['refused: guard, wrong source id (number in another retrieved source)']}",
+  "hallucinated token in H020 seed 3: class=plain number; guard rounding rule accepts it: True; exact token in cited: False; guard ok=True"
+ ]
+}

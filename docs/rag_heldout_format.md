@@ -47,3 +47,8 @@ Answer accuracy (all `must_include` present, numbers within tolerance), citation
 gold source and contain the cited fact), hallucination rate (numbers / entities not in the cited sources; target 0),
 refusal correctness (unanswerable refused, answerable not refused). A keyword-search baseline without an LLM is
 scored on the same set.
+
+## Status of the sets
+- `rag_questions_v1.jsonl`: **SPENT** on 2026-12-12 (S7, 3 runs; `docs/results/2026-12-12_s7_rag_heldout_v1.md`).
+  Regression use only. A new claim needs `rag_questions_v2.jsonl`, written by you from this brief (new questions,
+  not edits of v1), committed alone (the jsonl + its PINS line) before the code it judges runs on it.

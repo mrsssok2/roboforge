@@ -206,6 +206,11 @@ container-pid-namespace problem of the shared lock) and records model, seed, tim
   answerable (per project, incident "why", number lookups, cross-project), ~30 % unanswerable (plausible but not in
   the sources). Format per line: `{id, question, answerable, must_include: [facts / numbers with tolerance],
   gold_sources: [{project, path}], notes}`.
+- **`rag_questions_v1.jsonl` is SPENT** (used for S7 on 2026-12-12, 3 runs, report
+  `docs/results/2026-12-12_s7_rag_heldout_v1.md`). From now on it is a REGRESSION set only: it may show that a
+  change did not break what worked, but it can never support a new claim or judge a fix. Any new claim about Ask
+  RoboForge needs a new set (`rag_questions_v2.jsonl`) from the independent author, committed alone before the
+  code it judges runs on it.
 - `eval/dev/rag_questions_dev.jsonl`: ~15 questions written by Claude, used for tuning; 1 dev run.
 
 **Metrics** (all automatic, failures also read by hand)
@@ -225,7 +230,7 @@ before run 1), reported as mean, range, and every failure with its root cause (i
 Not run / limits are listed in the report.
 
 ## 11. Stages (each: plan shown -> approval -> build -> tests -> local commit)
-Status: S0 done 2026-12-09; S1 + S2 + S3 + S4 done 2026-12-10 (docs/results/2026-12-10_s1_import.md, _s2_dashboard.md, _s3_embeddings_incidents.md, _s4_whatif.md); S5 done 2026-12-12: 3 DEV runs (docs/results/2026-12-12_s5_rag_dev.md, _dev_v2.md, _dev_v3_freeze.md; last: RAG answer accuracy 8/11, baseline 9/11 on 14 new questions); config FROZEN for S7 in 663c38c (config/rag.frozen, code 5680604); held-out not run (S7).
+Status: S0 done 2026-12-09; S1 + S2 + S3 + S4 done 2026-12-10 (docs/results/2026-12-10_s1_import.md, _s2_dashboard.md, _s3_embeddings_incidents.md, _s4_whatif.md); S5 done 2026-12-12: 3 DEV runs (docs/results/2026-12-12_s5_rag_dev.md, _dev_v2.md, _dev_v3_freeze.md; last: RAG answer accuracy 8/11, baseline 9/11 on 14 new questions); config FROZEN for S7 in 663c38c (config/rag.frozen, code 5680604); S7 held-out v1 run 2026-12-12 (docs/results/2026-12-12_s7_rag_heldout_v1.md; RAG answer accuracy mean 0.603, baseline 0.738); held-out v1 SPENT.
 | stage | content | exit check |
 |---|---|---|
 | S0 | repo skeleton (backend/, frontend/, config/flags.yaml + flag test, scripts/gpu_lock.sh copy + test, import.yaml, docs/incidents/incidents.jsonl), Docker Compose (postgres+pgvector, api, worker, web), GitHub Actions CI (pytest, vitest, lint). No Ollama work (D4) | `docker compose up` healthy; CI green locally (act not needed: same commands) |
