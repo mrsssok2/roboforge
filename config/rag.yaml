@@ -1,0 +1,12 @@
+# Ask RoboForge settings (S5). Tuned on eval/dev/ ONLY; frozen before any held-out run (S7). Any change after the
+# freeze needs a new held-out set (CLAUDE.md 3).
+model: qwen2.5:7b
+seed: 1
+temperature: 0.2
+k: 8                    # sources given to the LLM (RRF top k)
+gate:                   # weak retrieval = BOTH under their minimum -> "not found in the sources", no LLM call
+  cosine_min: 0.0       # placeholder until DEV tuning
+  bm25_min: 0.0
+baseline:
+  k: 3
+  bm25_min: 0.0         # placeholder until DEV tuning

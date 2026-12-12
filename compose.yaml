@@ -32,6 +32,11 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-roboforge}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
       ROBOFORGE_FLAGS: ${ROBOFORGE_FLAGS:-}
+      ROBOFORGE_MODEL_DIR: /models          # query embeddings for Ask (same bge-small model as the worker, CPU)
+      ROBOFORGE_EMBED_THREADS: "2"
+      ROBOFORGE_LLM_BRIDGE_URL: http://host.docker.internal:8765   # host-side LLM bridge (design 8.1)
+    volumes:
+      - models:/models
     depends_on:
       db:
         condition: service_healthy

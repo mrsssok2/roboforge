@@ -3,7 +3,7 @@
 from fastapi import FastAPI, Response
 from sqlalchemy import text
 
-from .api import dashboard, imports, incidents, live, whatif
+from .api import ask, dashboard, imports, incidents, live, whatif
 from .db import get_engine
 from .flags import load_flags
 
@@ -15,6 +15,7 @@ app.include_router(incidents.router)
 app.include_router(whatif.router)
 app.include_router(live.activity_router)
 app.include_router(live.overview_router)
+app.include_router(ask.router)
 
 
 @app.get("/api/health")
