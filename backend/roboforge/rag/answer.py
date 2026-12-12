@@ -18,25 +18,62 @@ from .guard import CITE, check
 from .retrieve import ChunkIndex, Source, retrieve
 
 NOT_FOUND = "not found in the sources"
-PROMPT_VERSION = "ask-v1"
+PROMPT_VERSION = "ask-v2"
+# v2 (RF-INC-0006): the answer is a list of sentences, each with its own source ids, enforced by the JSON schema
+# (Ollama constrained decoding). v1 asked for inline [S#] markers; qwen2.5 put them only in a separate list.
 SYSTEM = """You answer questions about five robot projects (gurdy2, gurdy3, gurdy4, humanoid, humanoid2) using ONLY \
 the numbered sources given. Rules:
-1. Every sentence of the answer ends with the source id(s) it comes from, like [S2] or [S1][S3].
+1. Answer in 1-4 short sentences. Give every sentence the ids of the sources it comes from ("sources": ["S2"]).
 2. Copy every number, ID, date and name with digits exactly as a cited source writes it. Never compute, convert, \
 estimate or round to a new value. Never use a number that is not in the sources.
-3. If the sources do not answer the question, reply found=false. Do not guess, do not use outside knowledge.
+3. If the sources do not answer the question, reply {"found": false, "sentences": []}. Do not guess, do not use \
+outside knowledge.
 4. Say whether a cited result is held-out, dev, test split or practice when the source line gives that split.
-5. Keep it short: at most 4 sentences.
-Reply with JSON only: {"found": true|false, "answer": "...", "citations": ["S1", ...]}"""
-FORMAT = {
-    "type": "object",
-    "properties": {
-        "found": {"type": "boolean"},
-        "answer": {"type": "string"},
-        "citations": {"type": "array", "items": {"type": "string"}},
-    },
-    "required": ["found", "answer", "citations"],
-}
+Reply with JSON only: {"found": true, "sentences": [{"text": "...", "sources": ["S1"]}]}"""
+
+
+def format_for(k: int) -> dict:
+    """JSON schema for the reply; source ids limited to the k sources given."""
+    return {
+        "type": "object",
+        "properties": {
+            "found": {"type": "boolean"},
+            "sentences": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "text": {"type": "string"},
+                        "sources": {
+                            "type": "array",
+                            "items": {"type": "string", "enum": [f"S{i}" for i in range(1, k + 1)]},
+                        },
+                    },
+                    "required": ["text", "sources"],
+                },
+            },
+        },
+        "required": ["found", "sentences"],
+    }
+
+
+FORMAT = format_for(8)
+
+
+def assemble(reply: dict) -> str:
+    """{"sentences": [{"text", "sources"}]} -> "text [S1][S2]. text [S3]." (v1 replies: the "answer" string)."""
+    if "sentences" not in reply:
+        return str(reply.get("answer", "")).strip()
+    out = []
+    for s in reply.get("sentences") or []:
+        body = CITE.sub("", str(s.get("text", ""))).strip()
+        if not body:
+            continue
+        end = body[-1] if body[-1] in ".!?" else "."
+        body = body[:-1].rstrip() if body[-1] in ".!?" else body
+        cites = "".join(f"[{c}]" for c in dict.fromkeys(s.get("sources") or []))
+        out.append(f"{body} {cites}{end}" if cites else f"{body}{end}")
+    return " ".join(out)
 
 
 @dataclass(frozen=True)
@@ -143,7 +180,7 @@ class Answerer:
                 if not isinstance(reply, dict):
                     raise ValueError("not an object")
             except ValueError:
-                reply, violations = None, ["the reply is not valid JSON {found, answer, citations}"]
+                reply, violations = None, ["the reply is not valid JSON {found, sentences}"]
             if reply is not None:
                 if not reply.get("found"):
                     return done(
@@ -154,7 +191,7 @@ class Answerer:
                         llm_s=round(llm_s, 3),
                         guard={"ok": True, "retried": attempt == 1, "violations": []},
                     )
-                text = str(reply.get("answer", "")).strip()
+                text = assemble(reply)
                 violations = check(text, by_id, ignore=name_patterns()) if text else ["empty answer"]
                 if not violations:
                     used = sorted({int(c) for c in CITE.findall(text)})

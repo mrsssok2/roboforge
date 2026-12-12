@@ -19,7 +19,7 @@ from pathlib import Path
 
 from sqlalchemy.orm import Session
 
-from .answer import FORMAT, Answerer, Gate
+from .answer import Answerer, Gate, format_for
 from .baseline import baseline_answer
 from .retrieve import ChunkIndex, retrieve
 from .score import _gold_match, aggregate, score_one
@@ -167,7 +167,7 @@ def main(argv: list[str] | None = None) -> int:
         with client.batch(owner=f"roboforge:eval-{a.mode}", model=cfg.model) as b:
 
             def llm(messages, s):
-                return b.generate(messages, seed=s, temperature=cfg.temperature, fmt=FORMAT)
+                return b.generate(messages, seed=s, temperature=cfg.temperature, fmt=format_for(cfg.k))
 
             res = run(
                 session,

@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from ..embed.jobs import get_embedder
 from ..llm.client import BridgeClient, BridgeError
-from ..rag.answer import FORMAT, PROMPT_VERSION, Answerer
+from ..rag.answer import PROMPT_VERSION, Answerer, format_for
 from ..rag.baseline import baseline_answer
 from ..rag.config import RagConfig, load_rag_config
 from ..rag.retrieve import ChunkIndex
@@ -49,7 +49,7 @@ def get_llm(cfg: Cfg):
 
     def call(messages, seed):
         try:
-            return client.generate(cfg.model, messages, seed=seed, temperature=cfg.temperature, fmt=FORMAT)
+            return client.generate(cfg.model, messages, seed=seed, temperature=cfg.temperature, fmt=format_for(cfg.k))
         except BridgeError as e:
             return {"ok": False, "error": "bridge_unreachable", "message": str(e)}
 

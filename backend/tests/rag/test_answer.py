@@ -105,3 +105,21 @@ def test_cache_reuses_the_same_call(session):
     )
     assert first["answer"] == second["answer"] and len(llm.calls) == 1 and second["cached"]
     assert session.query(LlmOutput).count() == 1
+
+
+def test_sentence_shape_gets_inline_citations(session):
+    from roboforge.rag.answer import assemble, format_for
+
+    reply = {
+        "found": True,
+        "sentences": [
+            {"text": "Held-out v3 passed 2 / 3 tries.", "sources": ["S1"]},
+            {"text": "The claw slipped at takeoff [S1]", "sources": ["S1", "S2"]},
+        ],
+    }
+    assert assemble(reply) == "Held-out v3 passed 2 / 3 tries [S1]. The claw slipped at takeoff [S1][S2]."
+    out = ans(session, FakeLLM({"found": True, "sentences": reply["sentences"][:1]}))
+    assert out["found"] and out["answer"] == "Held-out v3 passed 2 / 3 tries [S1]."
+    f = format_for(3)
+    assert f["properties"]["sentences"]["items"]["properties"]["sources"]["items"]["enum"] == ["S1", "S2", "S3"]
+    assert f["required"] == ["found", "sentences"]
