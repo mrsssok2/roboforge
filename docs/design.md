@@ -230,7 +230,7 @@ before run 1), reported as mean, range, and every failure with its root cause (i
 Not run / limits are listed in the report.
 
 ## 11. Stages (each: plan shown -> approval -> build -> tests -> local commit)
-Status: S0 done 2026-12-09; S1 + S2 + S3 + S4 done 2026-12-10 (docs/results/2026-12-10_s1_import.md, _s2_dashboard.md, _s3_embeddings_incidents.md, _s4_whatif.md); S5 done 2026-12-12: 3 DEV runs (docs/results/2026-12-12_s5_rag_dev.md, _dev_v2.md, _dev_v3_freeze.md; last: RAG answer accuracy 8/11, baseline 9/11 on 14 new questions); config FROZEN for S7 in 663c38c (config/rag.frozen, code 5680604); S7 held-out v1 run 2026-12-12 (docs/results/2026-12-12_s7_rag_heldout_v1.md; RAG answer accuracy mean 0.603, baseline 0.738); held-out v1 SPENT.
+Status: S0 done 2026-12-09; S1 + S2 + S3 + S4 done 2026-12-10 (docs/results/2026-12-10_s1_import.md, _s2_dashboard.md, _s3_embeddings_incidents.md, _s4_whatif.md); S5 done 2026-12-12: 3 DEV runs (docs/results/2026-12-12_s5_rag_dev.md, _dev_v2.md, _dev_v3_freeze.md; last: RAG answer accuracy 8/11, baseline 9/11 on 14 new questions); config FROZEN for S7 in 663c38c (config/rag.frozen, code 5680604); S7 held-out v1 run 2026-12-12 (docs/results/2026-12-12_s7_rag_heldout_v1.md; RAG answer accuracy mean 0.603, baseline 0.738); held-out v1 SPENT. Post-S7 (2026-12-18): fixes RF-INC-0015 / 0017 (6f3eda5, 731c935), DEV re-run only (docs/results/2026-12-18_postS7_fixes_dev.md; DEV, not a held-out claim). **S6 skipped: future work** (not built; its flags stay off).
 | stage | content | exit check |
 |---|---|---|
 | S0 | repo skeleton (backend/, frontend/, config/flags.yaml + flag test, scripts/gpu_lock.sh copy + test, import.yaml, docs/incidents/incidents.jsonl), Docker Compose (postgres+pgvector, api, worker, web), GitHub Actions CI (pytest, vitest, lint). No Ollama work (D4) | `docker compose up` healthy; CI green locally (act not needed: same commands) |
@@ -239,7 +239,7 @@ Status: S0 done 2026-12-09; S1 + S2 + S3 + S4 done 2026-12-10 (docs/results/2026
 | S3 | chunking + embeddings, incident explorer (search, timeline, similar, groups) | similar-incident spot check on 10 incidents (by hand, reported) |
 | S4 | What-if Lab (adapters, parity gate, labels; no LLM) | parity 100 % on original thresholds for every enabled adapter; label tests |
 | S5 | LLM bridge (8.1) check, RAG + BM25 baseline + eval harness + Ask page; **gate: the independent author's held-out set is committed (alone) before S5 starts** | 1 dev run (RAG + baseline) reported |
-| S6 | LLM features: incident summaries, group labels, What-if explanation, with the guard | dev spot checks; guard rejections counted |
+| S6 (**future work**, not built) | LLM features: incident summaries, group labels, What-if explanation, with the guard | dev spot checks; guard rejections counted |
 | S7 | held-out: 3 runs RAG + baseline, report (mean, range, failures + root causes), README with honest limits | report committed |
 
 ## 12. Risks

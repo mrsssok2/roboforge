@@ -9,7 +9,7 @@ rag_index_logs: false        # S3: also index .log / .out files for RAG (noisy, 
 whatif_lab: false            # S4: offline re-scoring of saved logs; output always "WHAT-IF, not a result"
 ask_rag: false               # S5: Ask RoboForge (retrieval + LLM answer with citations + numeric guard)
 llm_bridge: false           # S5: any LLM call through the host-side bridge (GPU lock, keep_alive rules)
-llm_incident_summary: false  # S6: LLM incident summaries
+llm_incident_summary: false  # S6 (future work, not built): LLM incident summaries
 llm_group_labels: false      # S6: LLM labels for similar-incident groups
 llm_whatif_explain: false    # S6: plain-word LLM explanation of a What-if diff
 split_refs: false            # split from committed statements: run preamble, links from other docs, fork inheritance
