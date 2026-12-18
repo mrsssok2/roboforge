@@ -111,26 +111,31 @@ if (inc) {
 
 // 4. What-if: first run link on the What-if page, change the first editable threshold, re-score
 await go("/whatif");
-const wf = await js(`(() => { const a = [...document.querySelectorAll('a[href^="/whatif/"]')][0]; return a ? a.getAttribute('href') : null; })()`);
+// WHATIF_RUN (e.g. /whatif/A3/857) + WHATIF_FROM / WHATIF_TO pick the run and the threshold to change; default: the
+// first run link and the first editable threshold scaled by 1.5
+const wf = process.env.WHATIF_RUN || await js(`(() => { const a = [...document.querySelectorAll('a[href^="/whatif/"]')][0]; return a ? a.getAttribute('href') : null; })()`);
+const FROM = process.env.WHATIF_FROM, TO = process.env.WHATIF_TO;
+const pick = FROM ? `[...document.querySelectorAll('.threshold-grid input:not([disabled])')].find(e => e.value.replace(/\\s/g, '') === ${JSON.stringify(FROM)})`
+  : `document.querySelector('.threshold-grid input:not([disabled])')`;
 log.push(`what-if run: ${wf}`);
 if (wf) {
   await go(wf, "document.querySelector('.threshold-grid input:not([disabled])')");
   await shot(6, "05_whatif_baseline");
-  const info = await js(`(() => { const e = document.querySelector('.threshold-grid input:not([disabled])');
+  const info = await js(`(() => { const e = ${pick}; e.id = 'demo-threshold';
     e.scrollIntoView({block: 'center'}); return [e.getAttribute('aria-label'), e.value]; })()`);
   log.push(`threshold ${info[0]} original ${info[1]}`);
   const orig = JSON.parse(info[1]);
-  const changed = Array.isArray(orig) ? JSON.stringify(orig.map((v) => +(v * 1.5).toFixed(4))) :
+  const changed = TO ? TO : Array.isArray(orig) ? JSON.stringify(orig.map((v) => +(v * 1.5).toFixed(4))) :
     typeof orig === "number" ? String(+(orig * 1.5).toFixed(4)) : String(!orig);
   log.push(`changed to ${changed}`);
   await sleep(300);
-  await type(".threshold-grid input:not([disabled])", changed, 2);
+  await type("#demo-threshold", changed, 2);
   await shot(3);
   await js(`[...document.querySelectorAll('button')].find(b => /Re-score/.test(b.textContent)).click()`);
   const ok = await waitFor("document.querySelector('.whatif-result') || document.querySelector('[role=alert]')", 30000);
   log.push(`what-if result: ${ok}`);
   await sleep(500);
-  await js(`(() => { const r = document.querySelector('.whatif-result'); r && r.scrollIntoView({block: 'start'}); window.scrollBy(0, -140); })()`);
+  await js(`(() => { const r = document.querySelector('.whatif-result'); r && r.scrollIntoView({block: 'start'}); window.scrollBy(0, -260); })()`);
   await shot(14, "05b_whatif_result");
 }
 

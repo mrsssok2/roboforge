@@ -9,6 +9,7 @@ docker run -d --rm --name rf-demo-chrome --network roboforge_default --shm-size 
 trap 'docker stop rf-demo-chrome >/dev/null 2>&1 || true' EXIT
 until docker exec rf-demo-chrome wget -qO- http://127.0.0.1:9222/json/version >/dev/null 2>&1; do sleep 1; done
 docker run --rm -u "$(id -u):$(id -g)" --network container:rf-demo-chrome -e ASK="${ASK:-0}" -e ASK_Q="${ASK_Q:-}" \
+  -e WHATIF_RUN="${WHATIF_RUN:-}" -e WHATIF_FROM="${WHATIF_FROM:-}" -e WHATIF_TO="${WHATIF_TO:-}" \
   -e BASE=http://web:3000 -e OUT=/out -v "$PWD/$work:/out" -v "$PWD/scripts/demo:/s:ro" node:22-bookworm-slim \
   node /s/capture.mjs
 docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/repo" -w /repo roboforge-backend-test \
