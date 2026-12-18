@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from ..models import LlmOutput
 from .aliases import name_patterns
-from .guard import CITE, check, question_patterns, sentences
+from .guard import CITE, LABELS, check, question_patterns, sentences
 from .retrieve import ChunkIndex, Source, retrieve
 
 NOT_FOUND = "not found in the sources"
@@ -74,7 +74,8 @@ def assemble(reply: dict) -> str:
     for item in reply.get("sentences") or []:
         cites = "".join(f"[{c}]" for c in dict.fromkeys(item.get("sources") or []))
         # one item may hold several sentences: every sentence gets the item's ids (RF-INC-0009)
-        for sent in sentences(CITE.sub("", str(item.get("text", ""))).strip()):
+        # labels written in the text are dropped, never turned into citations (RF-INC-0015; no re-attribution)
+        for sent in sentences(CITE.sub("", LABELS.sub("", str(item.get("text", "")))).strip()):
             end = sent[-1] if sent[-1] in ".!?" else "."
             body = sent[:-1].rstrip() if sent[-1] in ".!?" else sent
             if body:

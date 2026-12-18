@@ -10,6 +10,11 @@ import re
 from decimal import ROUND_HALF_UP, Decimal
 
 CITE = re.compile(r"\[S(\d+)\]")
+# source labels the model writes INSIDE its text: "[S3, S7]", "(S6)", "(S1 and S2)", "(sources S1, S2)" (RF-INC-0015).
+# Only a bracket that holds nothing but labels matches; "(S1 run)" or "room S2B" do not.
+LABELS = re.compile(
+    r"\s*[\[(]\s*(?:sources?\s*:?\s*)?S\d+(?:\s*(?:,|;|/|&|and)\s*S\d+)*\s*[\])]", re.I
+)
 # identifiers that contain a digit: INC-0093, RF-INC-0004, det_v1_s, phase4c_v2, v3, 2026-11-29
 IDENT = re.compile(
     r"\b(?=[A-Za-z0-9_-]*\d)(?=[A-Za-z0-9_-]*[A-Za-z])[A-Za-z0-9]+(?:[_-][A-Za-z0-9]+)+\b"  # INC-0093, det_v1_s

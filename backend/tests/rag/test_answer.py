@@ -1,6 +1,7 @@
 """S5 generation flow with a fake LLM: citations mapped to provenance, guard retry, refusals, gate, cache."""
-
 import json
+
+import pytest
 
 from roboforge.embed.embedder import HashEmbedder
 from roboforge.models import LlmOutput
@@ -133,3 +134,32 @@ def test_multi_sentence_item_cites_every_sentence():
         "sentences": [{"text": "Robot: gurdy4. Symptom: refused at 1494 MB. Root cause: RAM.", "sources": ["S1"]}],
     }
     assert assemble(reply) == "Robot: gurdy4 [S1]. Symptom: refused at 1494 MB [S1]. Root cause: RAM [S1]."
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "The policy is run 3 at 47.3 M steps [S3, S7].",
+        "The policy is run 3 at 47.3 M steps (S6).",
+        "The policy is run 3 at 47.3 M steps (S1, S2).",
+        "The policy is run 3 at 47.3 M steps (S1 and S2).",
+        "The policy is run 3 at 47.3 M steps (sources S1, S2).",
+        "The policy is run 3 at 47.3 M steps (source: S2).",
+        "The policy is run 3 at 47.3 M steps [S1; S2] [S1][S2].",
+    ],
+)
+def test_source_labels_written_in_the_text_are_removed(text):
+    """RF-INC-0015: labels the model writes inside the text are dropped; only the "sources" field cites (the server
+    never re-attributes: a label in the text never adds a citation)."""
+    from roboforge.rag.answer import assemble
+
+    out = assemble({"found": True, "sentences": [{"text": text, "sources": ["S5"]}]})
+    assert out == "The policy is run 3 at 47.3 M steps [S5]."
+
+
+def test_source_like_identifiers_that_are_not_labels_stay():
+    from roboforge.rag.answer import assemble
+
+    text = "The S3 world used det_v1_s (S1 run) in room S2B."
+    reply = {"found": True, "sentences": [{"text": text, "sources": ["S1"]}]}
+    assert assemble(reply) == "The S3 world used det_v1_s (S1 run) in room S2B [S1]."
