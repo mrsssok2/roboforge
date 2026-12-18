@@ -96,3 +96,23 @@ def test_plain_numbers_from_the_question_stay_strictly_checked():
     qp = question_patterns("Did the fine-tuned model reach 94 % or 7 of 8?")
     assert check("It reached 94 % [S1].", SRC, ignore=qp)
     assert check("It passed 7 of 8 [S1].", SRC, ignore=qp)
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        "The fine-tuned rate was 73 % [S1].",  # 72.5 rounds half-up to 73: not a value the source states
+        "The stop latency was 1 s [S2].",  # 0.73 rounds to 1: a coincidence, not a quote
+        "The fall rate was 1 [S1].",  # 0.625 rounds to 1
+    ],
+)
+def test_integer_answers_need_an_equal_source_value(answer):
+    """RF-INC-0017: an integer in the answer passed when ANY cited number rounded to it ("8" <- "8.2"). Rounding is
+    only accepted to a precision of at least one decimal; an integer must equal a source value (12 <- 12.0 is equal)."""
+    assert check(answer, SRC)
+
+
+def test_integer_equal_to_a_decimal_source_value_still_passes():
+    assert check("The threshold was 12 m [S1].", SRC) == []
+    assert check("The fall rate was 0.63 [S1].", SRC) == []
+    assert check("The fall rate was 0.6 [S1].", SRC) == []

@@ -2,7 +2,8 @@
 
 Per sentence: it cites at least one source ([S1]); every cited id exists; every number or identifier it contains
 (0.625, 72.5 %, 2 / 3, 27,547, INC-0093, 2026-11-29, det_v1_s, v3) appears in a source THAT SENTENCE cites. A number
-also counts as present when a source number rounds to it at the precision written (0.63 <- 0.625, 12 <- 12.0)."""
+also counts as present when a source number rounds to it at the precision written (0.63 <- 0.625); an integer must
+equal a source value (12 <- 12.0, never 8 <- 8.2)."""
 
 from __future__ import annotations
 
@@ -92,7 +93,13 @@ def _present(tok: str, src_text: str, src_nums: set[str]) -> bool:
     want = Decimal(tok)
     q = Decimal(1).scaleb(-decimals)
     for s in src_nums:
-        # a source number written MORE precisely may be rounded (half up) to the answer's precision; never the reverse
+        # a source number written MORE precisely may be rounded (half up) to the answer's precision; never the reverse.
+        # An integer is never a rounding: it must EQUAL a source value (12 <- 12.0), else "8" passes via "8.2"
+        # (RF-INC-0017).
+        if decimals == 0:
+            if PLAIN.fullmatch(s) and Decimal(s) == want:
+                return True
+            continue
         if PLAIN.fullmatch(s) and (len(s.split(".")[1]) if "." in s else 0) >= decimals:
             if Decimal(s).quantize(q, rounding=ROUND_HALF_UP) == want:
                 return True
